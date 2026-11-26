@@ -32,6 +32,7 @@
     <span class="name">wellbeing.md</span>
     <span class="updated" id="updated"></span>
     <span class="spacer"></span>
+    <a href="#" id="savebtn">save .md</a>
     <a href="/history">history</a>
   </header>
   <div id="editor"></div>
@@ -107,12 +108,10 @@ require(["vs/editor/editor.main"], function () {
   });
 
   fetch("wellbeing.md").then(function (r) { return r.text(); }).then(function (text) {
-    monaco.editor.create(document.getElementById("editor"), {
+    var ed = monaco.editor.create(document.getElementById("editor"), {
       value: text,
       language: "pioka-md",
       theme: "pioka",
-      readOnly: true,
-      domReadOnly: true,
       fontSize: 13.5,
       lineHeight: 21,
       fontFamily: 'Consolas, "SF Mono", Menlo, monospace',
@@ -124,8 +123,21 @@ require(["vs/editor/editor.main"], function () {
       padding: { top: 18, bottom: 28 },
       renderLineHighlight: "none",
       scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
-      contextmenu: false
+      contextmenu: true
     });
+    function saveCopy() {
+      var blob = new Blob([ed.getValue()], { type: "text/markdown" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "wellbeing.md";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+    document.getElementById("savebtn").addEventListener("click", function (e) {
+      e.preventDefault(); saveCopy();
+    });
+    ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, saveCopy);
+
     var lm = r && r.headers && r.headers.get("last-modified");
     if (lm) document.getElementById("updated").textContent =
       "updated " + new Date(lm).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });

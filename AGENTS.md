@@ -20,13 +20,13 @@ daily publish cron `aa0a15934fc2` (06:30, no_agent script
 manifest.json) copies → commits → pushes → `npx wrangler deploy`
 (wrangler.jsonc: static assets, dir `source`; host wrangler auth, no
 GitHub App / Workers Builds). Silent when nothing changed. Content
-changes deploy automatically; code edits = run publish.py or
-`npx wrangler deploy` manually to ship immediately.
+changes and code edits alike ride the cron (it deploys whenever
+anything is unpushed); a manual `npx wrangler deploy` ships instantly.
 
 ## decisions (locked 2026-11-26)
 
-- display only, single doc; no write path. "Reader playground"
-  (client-side edit + copy, never reaching the source) = parked, unbuilt
+- single doc; the editor is EDITABLE client-side by default (edits never
+  reach the source) — "save .md" button + Ctrl+S download a copy
 - engine: Monaco (the real vscode engine) + a custom `pioka-md`
   monarch grammar — Monaco's built-in markdown grammar lumps # and -
   into one token; ours keeps each mark its own color (headings green,

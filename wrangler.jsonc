@@ -1,8 +1,11 @@
 {
   "name": "writing",
   "compatibility_date": "2026-11-26",
+  "routes": [
+    { "pattern": "writing.gqz.app", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./source",
-    "not_found_handling": "404"
+    "not_found_handling": "404-page"
   }
 }

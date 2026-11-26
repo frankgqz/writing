@@ -1,8 +1,8 @@
 # writing
 
-Frank's wellbeing notes, published at writing.gqz.app as a read-only
-Monaco editor wearing the Monokai Dark (pioka) palette — the same
-colors as the Acode plugin.
+Frank's wellbeing notes, published at writing.gqz.app as a Monaco editor wearing the Monokai Dark (pioka) palette — the same
+colors as the Acode plugin. Editable client-side; edits never leave the
+browser ("save .md" / Ctrl+S downloads a copy).
 
 ## shape
 
@@ -34,4 +34,5 @@ manual publish: `python "C:\Code\atelier\_tools\publish\publish.py"`
    git push -u origin main
 3. first deploy: `npx wrangler deploy` in this folder (wrangler logins
    you once; the daily publish deploys from then on)
-4. writing.gqz.app → custom domain on the worker (gqz.app zone)
+4. domain: writing.gqz.app rides wrangler.jsonc (custom_domain route) —
+   it attaches itself on every deploy, nothing to click
