@@ -95,3 +95,8 @@ congealing, harboring
 loops, maya, same lesson
 flow
 holding energy in system
+
+- bkshivani trigger measurements
+speed return to baseline
+
+- import from wellbeing notes/insta 
