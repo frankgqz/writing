@@ -33,7 +33,9 @@ anything is unpushed); a manual `npx wrangler deploy` ships instantly.
   dashes/labels yellow, bold/italic teal, code orange, quotes red,
   URLs white-underlined)
 - search open (robots allow) · /history = the repo's commits via the
-  GitHub API, same dark theme
+  GitHub API, same dark theme. Auto-publish rows read
+  `publish: wellbeing.md (+N -M) - first changed line` (the diff peek
+  is composed by the publisher, no AI)
 
 ## gotchas
 

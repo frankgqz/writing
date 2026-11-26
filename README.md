@@ -12,6 +12,7 @@ browser ("save" / Ctrl+S downloads a copy).
     grammar; Monaco's built-in markdown grammar lumps the marks
     together, this one keeps # green, - yellow, > red, code orange)
   - `history.html` — /history: the repo's commits, same dark theme
+    (auto-publish rows carry `(+N -M) — first changed line` peeks)
   - `wellbeing.md` — the content (COPIED here by the daily publish;
     never edit this copy — the source of truth is
     `C:\Code\⌁ docs\bubbles\wellbeing.md`)
