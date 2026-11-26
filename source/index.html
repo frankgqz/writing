@@ -32,7 +32,7 @@
     <span class="name">wellbeing.md</span>
     <span class="updated" id="updated"></span>
     <span class="spacer"></span>
-    <a href="#" id="savebtn">save .md</a>
+    <a href="#" id="savebtn">save</a>
     <a href="/history">history</a>
   </header>
   <div id="editor"></div>
@@ -45,6 +45,8 @@ require(["vs/editor/editor.main"], function () {
   // —— the pioka grammar: one token per mark family (Monaco's built-in
   // markdown grammar lumps # and - into 'keyword'; this keeps them distinct)
   monaco.languages.register({ id: "pioka-md" });
+  // flat grammar: no states except codeblock, no zero-width rules —
+  // markers consume and inline rules continue on the same line
   monaco.languages.setMonarchTokensProvider("pioka-md", {
     tokenizer: {
       root: [
@@ -52,18 +54,14 @@ require(["vs/editor/editor.main"], function () {
         [/^(\s*>\s?)(.*)$/, ["md.quote.mark", "md.quote"]],
         [/^\s*(```|~~~).*$/, "md.code.mark", "@codeblock"],
         [/^(\s*)(---+|___+|\*\*\*+)\s*$/, ["md.content", "md.hr"]],
-        [/^(\s*)([-*+])(\s+)/, ["md.content", "md.bullet.mark", "md.content"], "@inline"],
-        [/^(\s*)(\d+[.)])(\s+)/, ["md.content", "md.bullet.mark", "md.content"], "@inline"],
-        [/^/, "md.content", "@inline"]
-      ],
-      inline: [
+        [/^(\s*)([-*+])(\s+)/, ["md.content", "md.bullet.mark", "md.content"]],
+        [/^(\s*)(\d+[.)])(\s+)/, ["md.content", "md.bullet.mark", "md.content"]],
         [/\*\*([^*]|\*(?!\*))+\*\*/, "md.strong"],
         [/\*[^*\n]+\*/, "md.emphasis"],
         [/`[^`\n]+`/, "md.code"],
         [/\[[^\]\n]*\]/, "md.link.label"],
         [/\([^)\n]*\)/, "md.link.url"],
         [/\|/, "md.table.mark"],
-        [/$/, "md.content", "@pop"],
         [/./, "md.content"]
       ],
       codeblock: [
