@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>history — wellbeing</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; background: #1E1E1E; }
+  body { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; color: #D4D4D4; }
+  header {
+    display: flex; align-items: baseline; gap: 1.2em;
+    padding: 10px 18px; border-bottom: 1px solid #2C2C2C; font-size: 12px;
+  }
+  header .name { color: #A6E22E; font-size: 13px; }
+  header a { color: #D4D4D4; text-decoration: none; border-bottom: 1px solid #444; }
+  header a:hover { color: #66D9EF; border-color: #66D9EF; }
+  main { max-width: 720px; padding: 22px 18px 60px; }
+  .row { display: flex; gap: 14px; padding: 7px 0; border-bottom: 1px solid #262626; }
+  .date { color: #E6DB74; white-space: nowrap; min-width: 92px; }
+  .msg { color: #D4D4D4; flex: 1; }
+  .msg a { color: #66D9EF; text-decoration: none; }
+  .msg a:hover { text-decoration: underline; }
+  .empty { color: #6E6E6E; padding-top: 18px; }
+</style>
+</head>
+<body>
+  <header>
+    <span class="name">history</span>
+    <a href="/">← wellbeing.md</a>
+  </header>
+  <main id="list"><div class="empty">loading…</div></main>
+<script>
+fetch("https://api.github.com/repos/frankgqz/writing/commits?per_page=50")
+  .then(function (r) { return r.ok ? r.json() : []; })
+  .then(function (commits) {
+    var el = document.getElementById("list");
+    if (!commits.length) {
+      el.innerHTML = '<div class="empty">no published history yet</div>';
+      return;
+    }
+    el.innerHTML = commits.map(function (c) {
+      var d = new Date(c.commit.author.date);
+      var ds = d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+      var msg = (c.commit.message || "").split("\n")[0];
+      return '<div class="row"><span class="date">' + ds + '</span>' +
+        '<span class="msg"><a href="' + c.html_url + '" target="_blank" rel="noopener">' +
+        msg.replace(/</g, "&lt;") + '</a></span></div>';
+    }).join("");
+  })
+  .catch(function () {
+    document.getElementById("list").innerHTML = '<div class="empty">history unavailable</div>';
+  });
+</script>
+</body>
+</html>

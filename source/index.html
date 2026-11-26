@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wellbeing — Frank Gao</title>
+<meta name="description" content="Notes on wellbeing, written over time.">
+<meta property="og:title" content="wellbeing — Frank Gao">
+<meta property="og:description" content="Notes on wellbeing, written over time.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://writing.gqz.app/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231E1E1E'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='20' fill='%23A6E22E' text-anchor='middle'%3Ew%3C/text%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; background: #1E1E1E; }
+  body { display: flex; flex-direction: column; font-family: Consolas, "SF Mono", Menlo, monospace; }
+  header {
+    display: flex; align-items: baseline; gap: 1.2em;
+    padding: 10px 18px; border-bottom: 1px solid #2C2C2C;
+    font-size: 12px; letter-spacing: 0.04em;
+  }
+  header .name { color: #A6E22E; font-size: 13px; }
+  header .updated { color: #6E6E6E; }
+  header a { color: #D4D4D4; text-decoration: none; border-bottom: 1px solid #444; }
+  header a:hover { color: #66D9EF; border-color: #66D9EF; }
+  header .spacer { flex: 1; }
+  #editor { flex: 1; min-height: 0; }
+</style>
+</head>
+<body>
+  <header>
+    <span class="name">wellbeing.md</span>
+    <span class="updated" id="updated"></span>
+    <span class="spacer"></span>
+    <a href="/history">history</a>
+  </header>
+  <div id="editor"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+<script>
+require.config({ paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs" } });
+require(["vs/editor/editor.main"], function () {
+
+  // —— the pioka grammar: one token per mark family (Monaco's built-in
+  // markdown grammar lumps # and - into 'keyword'; this keeps them distinct)
+  monaco.languages.register({ id: "pioka-md" });
+  monaco.languages.setMonarchTokensProvider("pioka-md", {
+    tokenizer: {
+      root: [
+        [/^\s{0,3}#{1,6}\s.*$/, "md.heading"],
+        [/^(\s*>\s?)(.*)$/, ["md.quote.mark", "md.quote"]],
+        [/^\s*(```|~~~).*$/, "md.code.mark", "@codeblock"],
+        [/^(\s*)(---+|___+|\*\*\*+)\s*$/, ["md.content", "md.hr"]],
+        [/^(\s*)([-*+])(\s+)/, ["md.content", "md.bullet.mark", "md.content"], "@inline"],
+        [/^(\s*)(\d+[.)])(\s+)/, ["md.content", "md.bullet.mark", "md.content"], "@inline"],
+        [/^/, "md.content", "@inline"]
+      ],
+      inline: [
+        [/\*\*([^*]|\*(?!\*))+\*\*/, "md.strong"],
+        [/\*[^*\n]+\*/, "md.emphasis"],
+        [/`[^`\n]+`/, "md.code"],
+        [/\[[^\]\n]*\]/, "md.link.label"],
+        [/\([^)\n]*\)/, "md.link.url"],
+        [/\|/, "md.table.mark"],
+        [/$/, "md.content", "@pop"],
+        [/./, "md.content"]
+      ],
+      codeblock: [
+        [/^\s*(```|~~~)\s*$/, "md.code.mark", "@pop"],
+        [/.*$/, "md.code"]
+      ]
+    }
+  });
+
+  // —— the pioka palette (Monokai Dark, verified against the reference)
+  monaco.editor.defineTheme("pioka", {
+    base: "vs-dark",
+    inherit: false,
+    rules: [
+      { token: "md.heading",     foreground: "A6E22E" },
+      { token: "md.quote.mark",  foreground: "F92672" },
+      { token: "md.quote",       foreground: "F92672" },
+      { token: "md.bullet.mark", foreground: "E6DB74" },
+      { token: "md.hr",          foreground: "E6DB74" },
+      { token: "md.table.mark",  foreground: "E6DB74" },
+      { token: "md.strong",      foreground: "66D9EF" },
+      { token: "md.emphasis",    foreground: "66D9EF" },
+      { token: "md.code",        foreground: "FD971F" },
+      { token: "md.code.mark",   foreground: "FD971F" },
+      { token: "md.link.label",  foreground: "E6DB74" },
+      { token: "md.link.url",    foreground: "D4D4D4", underline: true },
+      { token: "md.content",     foreground: "D4D4D4" }
+    ],
+    colors: {
+      "editor.background": "#1E1E1E",
+      "editor.foreground": "#D4D4D4",
+      "editorLineNumber.foreground": "#6E6E6E",
+      "editorLineNumber.activeForeground": "#A6E22E",
+      "editorCursor.foreground": "#A6E22E",
+      "editor.selectionBackground": "#44475A",
+      "editor.lineHighlightBackground": "#252526",
+      "editorIndentGuide.background1": "#2C2C2C",
+      "editorWidget.background": "#252526",
+      "scrollbarSlider.background": "#3A3A3A80",
+      "scrollbarSlider.hoverBackground": "#4A4A4AA0"
+    }
+  });
+
+  fetch("wellbeing.md").then(function (r) { return r.text(); }).then(function (text) {
+    monaco.editor.create(document.getElementById("editor"), {
+      value: text,
+      language: "pioka-md",
+      theme: "pioka",
+      readOnly: true,
+      domReadOnly: true,
+      fontSize: 13.5,
+      lineHeight: 21,
+      fontFamily: 'Consolas, "SF Mono", Menlo, monospace',
+      wordWrap: "on",
+      wrappingIndent: "same",
+      lineNumbersMinChars: 3,
+      minimap: { enabled: window.innerWidth > 900 },
+      scrollBeyondLastLine: false,
+      padding: { top: 18, bottom: 28 },
+      renderLineHighlight: "none",
+      scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
+      contextmenu: false
+    });
+    var lm = r && r.headers && r.headers.get("last-modified");
+    if (lm) document.getElementById("updated").textContent =
+      "updated " + new Date(lm).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  });
+});
+</script>
+</body>
+</html>
