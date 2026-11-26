@@ -2,7 +2,7 @@
 
 Frank's wellbeing notes, published at writing.gqz.app as a Monaco editor wearing the Monokai Dark (pioka) palette — the same
 colors as the Acode plugin. Editable client-side; edits never leave the
-browser ("save" / Ctrl+S downloads a copy).
+browser ("save" menu downloads .md or .epub; Ctrl+S = .md).
 
 ## shape
 

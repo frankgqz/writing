@@ -26,7 +26,8 @@ anything is unpushed); a manual `npx wrangler deploy` ships instantly.
 ## decisions (locked 2026-11-26)
 
 - single doc; the editor is EDITABLE client-side by default (edits never
-  reach the source) — "save" button + Ctrl+S download a copy
+  reach the source) — "save" menu (.md / .epub, built client-side via
+  JSZip+marked); Ctrl+S saves .md
 - engine: Monaco (the real vscode engine) + a custom `pioka-md`
   monarch grammar — Monaco's built-in markdown grammar lumps # and -
   into one token; ours keeps each mark its own color (headings green,

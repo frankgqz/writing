@@ -24,6 +24,15 @@
   header a { color: #D4D4D4; text-decoration: none; border-bottom: 1px solid #444; }
   header a:hover { color: #66D9EF; border-color: #66D9EF; }
   header .spacer { flex: 1; }
+  .menu-wrap { position: relative; display: inline-block; }
+  #savemenu {
+    position: absolute; top: 100%; right: 0; margin-top: 8px;
+    display: flex; flex-direction: column; gap: 3px;
+    background: #252526; border: 1px solid #2C2C2C; padding: 7px 12px;
+    z-index: 10;
+  }
+  #savemenu[hidden] { display: none; }
+  #savemenu a { border: 0; padding: 2px 0; }
   #editor { flex: 1; min-height: 0; }
 </style>
 </head>
@@ -32,11 +41,19 @@
     <span class="name">wellbeing.md</span>
     <span class="updated" id="updated"></span>
     <span class="spacer"></span>
-    <a href="#" id="savebtn">save</a>
+    <span class="menu-wrap">
+      <a href="#" id="savebtn">save</a>
+      <span id="savemenu" hidden>
+        <a href="#" id="savemd">.md</a>
+        <a href="#" id="saveepub">.epub</a>
+      </span>
+    </span>
     <a href="/history">history</a>
   </header>
   <div id="editor"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
 <script>
 require.config({ paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs" } });
@@ -123,18 +140,71 @@ require(["vs/editor/editor.main"], function () {
       scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
       contextmenu: true
     });
-    function saveCopy() {
-      var blob = new Blob([ed.getValue()], { type: "text/markdown" });
+    function download(name, blob) {
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "wellbeing.md";
+      a.download = name;
       a.click();
       URL.revokeObjectURL(a.href);
     }
+    function saveMd() {
+      download("wellbeing.md",
+        new Blob([ed.getValue()], { type: "text/markdown" }));
+    }
+    function saveEpub() {
+      var title = "wellbeing";
+      var esc = function (s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      };
+      var body = marked.parse(ed.getValue())
+        .replace(/<br>/g, "<br/>").replace(/<hr>/g, "<hr/>");
+      var text = '<?xml version="1.0" encoding="utf-8"?>\n' +
+        '<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml">' +
+        '<head><meta charset="utf-8"/><title>' + esc(title) + '</title></head>' +
+        '<body>' + body + '</body></html>';
+      var opf = '<?xml version="1.0" encoding="utf-8"?>\n' +
+        '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">' +
+        '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">' +
+        '<dc:identifier id="id">writing.gqz.app/wellbeing</dc:identifier>' +
+        '<dc:title>' + esc(title) + '</dc:title><dc:creator>Frank Gao</dc:creator>' +
+        '<dc:language>en</dc:language>' +
+        '<meta property="dcterms:modified">' + new Date().toISOString().replace(/\.\d+Z$/, "Z") + '</meta>' +
+        '</metadata><manifest>' +
+        '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>' +
+        '<item id="text" href="text.xhtml" media-type="application/xhtml+xml"/>' +
+        '</manifest><spine><itemref idref="text"/></spine></package>';
+      var nav = '<?xml version="1.0" encoding="utf-8"?>\n' +
+        '<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">' +
+        '<head><meta charset="utf-8"/><title>Contents</title></head><body>' +
+        '<nav epub:type="toc"><h1>Contents</h1><ol>' +
+        '<li><a href="text.xhtml">wellbeing</a></li></ol></nav></body></html>';
+      var container = '<?xml version="1.0" encoding="utf-8"?>\n' +
+        '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">' +
+        '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>' +
+        '</rootfiles></container>';
+      var zip = new JSZip();
+      zip.file("mimetype", "application/epub+zip", { compression: "STORE" });
+      zip.file("META-INF/container.xml", container);
+      zip.file("OEBPS/content.opf", opf);
+      zip.file("OEBPS/nav.xhtml", nav);
+      zip.file("OEBPS/text.xhtml", text);
+      zip.generateAsync({ type: "blob", mimeType: "application/epub+zip" })
+        .then(function (blob) { download("wellbeing.epub", blob); });
+    }
+    var menu = document.getElementById("savemenu");
     document.getElementById("savebtn").addEventListener("click", function (e) {
-      e.preventDefault(); saveCopy();
+      e.preventDefault(); menu.hidden = !menu.hidden;
     });
-    ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, saveCopy);
+    document.getElementById("savemd").addEventListener("click", function (e) {
+      e.preventDefault(); menu.hidden = true; saveMd();
+    });
+    document.getElementById("saveepub").addEventListener("click", function (e) {
+      e.preventDefault(); menu.hidden = true; saveEpub();
+    });
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest(".menu-wrap")) menu.hidden = true;
+    });
+    ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, saveMd);
 
     var lm = r && r.headers && r.headers.get("last-modified");
     if (lm) document.getElementById("updated").textContent =
