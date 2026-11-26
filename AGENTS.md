@@ -17,9 +17,11 @@ source of truth: `⌁ docs\bubbles\wellbeing.md` (edit there, always).
 
 daily publish cron `aa0a15934fc2` (06:30, no_agent script
 `daily_publish.py` → `atelier/_tools/publish/publish.py` + its
-manifest.json) copies → commits → pushes. Cloudflare Workers Builds
-deploys on push (wrangler.jsonc: static assets, dir `source`). Silent
-when nothing changed.
+manifest.json) copies → commits → pushes → `npx wrangler deploy`
+(wrangler.jsonc: static assets, dir `source`; host wrangler auth, no
+GitHub App / Workers Builds). Silent when nothing changed. Content
+changes deploy automatically; code edits = run publish.py or
+`npx wrangler deploy` manually to ship immediately.
 
 ## decisions (locked 2026-11-26)
 

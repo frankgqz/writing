@@ -19,7 +19,8 @@ colors as the Acode plugin.
 ## flow
 
 edit ⌁ docs\bubbles\wellbeing.md → daily publish (06:30) copies +
-commits + pushes → Cloudflare Workers Builds deploys on push.
+commits + pushes + runs `npx wrangler deploy` (the 432/fgg muscle —
+no Cloudflare git integration, no GitHub App).
 
 manual publish: `python "C:\Code\atelier\_tools\publish\publish.py"`
 
@@ -31,8 +32,6 @@ manual publish: `python "C:\Code\atelier\_tools\publish\publish.py"`
    git branch -M main
    git remote add origin https://github.com/frankgqz/writing.git
    git push -u origin main
-3. Cloudflare dashboard → Workers & Pages → Create → Worker named
-   `writing` → connect the GitHub repo (Workers Builds; build command
-   empty, output dir `source`) — or deploy once with `npx wrangler deploy`
-   from this folder
+3. first deploy: `npx wrangler deploy` in this folder (wrangler logins
+   you once; the daily publish deploys from then on)
 4. writing.gqz.app → custom domain on the worker (gqz.app zone)
