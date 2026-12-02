@@ -62,8 +62,9 @@ require(["vs/editor/editor.main"], function () {
   // —— the pioka grammar: one token per mark family (Monaco's built-in
   // markdown grammar lumps # and - into 'keyword'; this keeps them distinct)
   monaco.languages.register({ id: "pioka-md" });
-  // flat grammar: no states except codeblock, no zero-width rules —
-  // markers consume and inline rules continue on the same line
+  // flat grammar + one state: the dash spine (vscode-parity). The spine's
+  // only exit is a zero-width line-start lookahead pop; every other rule
+  // consumes at least one char — the old push/pop leak cannot form
   monaco.languages.setMonarchTokensProvider("pioka-md", {
     tokenizer: {
       root: [
@@ -71,7 +72,8 @@ require(["vs/editor/editor.main"], function () {
         [/^(\s*>\s?)(.*)$/, ["md.quote.mark", "md.quote"]],
         [/^\s*(```|~~~).*$/, "md.code.mark", "@codeblock"],
         [/^(\s*)(---+|___+|\*\*\*+)\s*$/, ["md.content", "md.hr"]],
-        [/^(\s*)([-*+])(\s+)/, ["md.content", "md.bullet.mark", "md.content"]],
+        [/^(\s*)(-)(\s+)/, ["md.content", "md.bullet.mark", "md.bullet.flow"], "@spine"],
+        [/^(\s*)([*+])(\s+)/, ["md.content", "md.bullet.mark", "md.content"]],
         [/^(\s*)(\d+[.)])(\s+)/, ["md.content", "md.bullet.mark", "md.content"]],
         [/\*\*([^*]|\*(?!\*))+\*\*/, "md.strong"],
         [/\*[^*\n]+\*/, "md.emphasis"],
@@ -80,6 +82,19 @@ require(["vs/editor/editor.main"], function () {
         [/\([^)\n]*\)/, "md.link.url"],
         [/\|/, "md.table.mark"],
         [/./, "md.content"]
+      ],
+      // the yellow spine: a dash's region flows yellow (marks keep their
+      // own colors inside — bold/code don't break the flow) until a line
+      // whose content sits at char 1 or char 2 (0-1 leading spaces); 2+
+      // spaces continue the spine. Blank lines cross (paragraphs flow).
+      spine: [
+        [/^(?=\s{0,1}\S)/, { next: "@pop" }],
+        [/\*\*([^*]|\*(?!\*))+\*\*/, "md.strong"],
+        [/\*[^*\n]+\*/, "md.emphasis"],
+        [/`[^`\n]+`/, "md.code"],
+        [/\[[^\]\n]*\]/, "md.link.label"],
+        [/\([^)\n]*\)/, "md.link.url"],
+        [/./, "md.bullet.flow"]
       ],
       codeblock: [
         [/^\s*(```|~~~)\s*$/, "md.code.mark", "@pop"],
@@ -97,6 +112,7 @@ require(["vs/editor/editor.main"], function () {
       { token: "md.quote.mark",  foreground: "F92672" },
       { token: "md.quote",       foreground: "F92672" },
       { token: "md.bullet.mark", foreground: "E6DB74" },
+      { token: "md.bullet.flow", foreground: "E6DB74" },
       { token: "md.hr",          foreground: "E6DB74" },
       { token: "md.table.mark",  foreground: "E6DB74" },
       { token: "md.strong",      foreground: "66D9EF" },
