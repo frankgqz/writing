@@ -72,7 +72,7 @@ require(["vs/editor/editor.main"], function () {
         [/^(\s*>\s?)(.*)$/, ["md.quote.mark", "md.quote"]],
         [/^\s*(```|~~~).*$/, "md.code.mark", "@codeblock"],
         [/^(\s*)(---+|___+|\*\*\*+)\s*$/, ["md.content", "md.hr"]],
-        [/^(\s*)(-)(\s+)/, ["md.content", "md.bullet.mark", "md.bullet.flow"], "@spine"],
+        [/^(\s*)(-)(\s+)/, ["md.content", "md.bullet.mark", { token: "md.bullet.flow", next: "@spine" }]],
         [/^(\s*)([*+])(\s+)/, ["md.content", "md.bullet.mark", "md.content"]],
         [/^(\s*)(\d+[.)])(\s+)/, ["md.content", "md.bullet.mark", "md.content"]],
         [/\*\*([^*]|\*(?!\*))+\*\*/, "md.strong"],
@@ -88,7 +88,7 @@ require(["vs/editor/editor.main"], function () {
       // whose content sits at char 1 or char 2 (0-1 leading spaces); 2+
       // spaces continue the spine. Blank lines cross (paragraphs flow).
       spine: [
-        [/^(?=\s{0,1}\S)/, { next: "@pop" }],
+        [/^(?=\s{0,1}\S)/, { token: "md.content", next: "@pop" }],
         [/\*\*([^*]|\*(?!\*))+\*\*/, "md.strong"],
         [/\*[^*\n]+\*/, "md.emphasis"],
         [/`[^`\n]+`/, "md.code"],
