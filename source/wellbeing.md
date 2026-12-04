@@ -192,7 +192,7 @@
  helping children - cook lovingly, food and humans are water, proximity
 - we are bodies of water
 ## *fire*
- sunlight, hanging clothes outside, campfire, heat, candles
+ sunlight, hanging clothes outside, campfire, heat, camphor, candles
  oil lamps - vegetable oil, lighting one at night improves sleep
 ## *air*
  air quality, spending time in nature vs like a smash room or something
