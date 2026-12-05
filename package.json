@@ -1,0 +1,7 @@
+{
+  "name": "writing",
+  "private": true,
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  }
+}
