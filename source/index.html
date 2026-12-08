@@ -36,7 +36,7 @@
   #savemenu[hidden], #docmenu[hidden] { display: none; }
   #savemenu a, #docmenu a { border: 0; padding: 2px 0; }
   #fontpct {
-    width: 3.2em; background: transparent; color: #A6E22E;
+    width: 3.2em; background: transparent; color: #D4D4D4;
     border: 0; border-bottom: 1px solid #444; font: inherit;
     text-align: right; padding: 0;
   }
@@ -155,6 +155,30 @@ require(["vs/editor/editor.main"], function () {
     }
   });
 
+  // heading-based folding (VS Code parity) - the old indentation
+  // fallback put arrows on dashes/quotes and folded the wrong span;
+  // now the arrow lives on every heading and ends at the next heading
+  // of same-or-higher level
+  monaco.languages.registerFoldingRangeProvider("pioka-md", {
+    provideFoldingRanges: function (model) {
+      var ranges = [], stack = [], n = model.getLineCount();
+      for (var i = 1; i <= n; i++) {
+        var h = /^[ ]{0,3}(#{1,6})[ ]/.exec(model.getLineContent(i));
+        if (!h) continue;
+        var level = h[1].length;
+        while (stack.length && stack[stack.length - 1].level >= level) {
+          var top = stack.pop();
+          if (i - 1 > top.start) ranges.push({ start: top.start, end: i - 1 });
+        }
+        stack.push({ level: level, start: i });
+      }
+      while (stack.length) {
+        var top = stack.pop();
+        if (n > top.start) ranges.push({ start: top.start, end: n });
+      }
+      return ranges;
+    }
+  });
   var ed = null;
   function readPct() {
     var m = document.cookie.match(/(?:^|; )fontPct=([0-9]+)/);
@@ -233,7 +257,8 @@ require(["vs/editor/editor.main"], function () {
       padding: { top: 18, bottom: 28 },
       renderLineHighlight: "none",
       scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
-      contextmenu: true
+      contextmenu: true,
+      showFoldingControls: "always",
     });
     function download(name, blob) {
       var a = document.createElement("a");
