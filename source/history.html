@@ -40,16 +40,10 @@
   </header>
   <main id="list"><div class="empty">loading…</div></main>
 <script>
-fetch("https://api.github.com/repos/frankgqz/writing/commits?per_page=50")
+fetch("https://api.github.com/repos/frankgqz/writing/commits?per_page=100")
   .then(function (r) { return r.ok ? r.json() : []; })
   .then(function (commits) {
-    // hide publish-labeled commits with no content note (the daily
-    // fallback like "publish: wellbeing.md (daily)"); keep diff-peek
-    // publishes "(+N -M)" and every real message
-    commits = (commits || []).filter(function (c) {
-      var m = c.commit.message || "";
-      return !(m.indexOf("publish:") === 0 && m.indexOf("(+") === -1);
-    });
+    // quiet publishes (no content note) clump per day below instead of being dropped
     var el = document.getElementById("list");
     if (!commits.length) {
       el.innerHTML = '<div class="empty">no published history yet</div>';
@@ -67,14 +61,20 @@ fetch("https://api.github.com/repos/frankgqz/writing/commits?per_page=50")
       }
       return false;
     }
+    function isQuietDoc(c) {
+      var m = c.commit.message || "";
+      return m.indexOf("publish:") === 0 && m.indexOf("(+") === -1;
+    }
     function esc(s) { return s.replace(/</g, "&lt;"); }
     var groups = [], byDate = {};
     commits.forEach(function (c) {
       var d = new Date(c.commit.author.date);
       var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       var ds = d.getFullYear() + " " + MON[d.getMonth()] + " " + d.getDate();
-      if (!byDate[ds]) { byDate[ds] = { date: ds, doc: [], app: [] }; groups.push(byDate[ds]); }
-      (isDoc(c) ? byDate[ds].doc : byDate[ds].app).push(c);
+      if (!byDate[ds]) { byDate[ds] = { date: ds, doc: [], qdoc: [], app: [] }; groups.push(byDate[ds]); }
+      if (isDoc(c)) byDate[ds].doc.push(c);
+      else if (isQuietDoc(c)) byDate[ds].qdoc.push(c);
+      else byDate[ds].app.push(c);
     });
     function docClass(c) {
       var m = c.commit.message || "";
@@ -88,17 +88,22 @@ fetch("https://api.github.com/repos/frankgqz/writing/commits?per_page=50")
         '<span class="msg"><a class="' + (linkCls || "") + '" href="' + c.html_url + '" target="_blank" rel="noopener">' +
         esc(msg) + '</a></span></div>';
     }
+    function clumpHTML(g, list, label) {
+      if (!list.length) return "";
+      var teasers = list.slice(0, 3).map(function (c) {
+        return esc((c.commit.message || "").split(String.fromCharCode(10))[0]);
+      }).join(" \u00b7 ") + (list.length > 3 ? " \u2026" : "");
+      var out = '<div class="row"><span class="date">' + g.date + '</span>' +
+        '<span class="msg clump"><a href="#" class="toggle"><span class="caret">&#9656;</span> ' + label + ' (' + list.length + ') &mdash; ' + teasers + '</a></span></div>';
+      out += '<div class="subs" hidden>' + list.map(function (c) {
+        return rowHTML(c, g.date, " subrow", docClass(c));
+      }).join("") + '</div>';
+      return out;
+    }
     el.innerHTML = groups.map(function (g) {
       var out = g.doc.map(function (c) { return rowHTML(c, g.date, "", docClass(c)); }).join("");
-      if (!g.app.length) return out;
-      var teasers = g.app.slice(0, 3).map(function (c) {
-        return esc((c.commit.message || "").split(String.fromCharCode(10))[0]);
-      }).join(" \u00b7 ") + (g.app.length > 3 ? " \u2026" : "");
-      out += '<div class="row"><span class="date">' + g.date + '</span>' +
-        '<span class="msg clump"><a href="#" class="toggle"><span class="caret">&#9656;</span> app updates (' + g.app.length + ') &mdash; ' + teasers + '</a></span></div>';
-      out += '<div class="subs" hidden>' + g.app.map(function (c) {
-        return rowHTML(c, g.date, " subrow");
-      }).join("") + '</div>';
+      out += clumpHTML(g, g.qdoc, "publishes without content notes");
+      out += clumpHTML(g, g.app, "app updates");
       return out;
     }).join("");
     el.addEventListener("click", function (e) {
