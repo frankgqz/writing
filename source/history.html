@@ -40,14 +40,34 @@
   </header>
   <main id="list"><div class="empty">loading…</div></main>
 <script>
+  var NIGHT_CUTOFF = 7;  // diary-day: commits before 7am belong to the previous entry
   function fmtDate(iso) {
     var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    var d = new Date(iso);
-    return d.getFullYear() + " " + MON[d.getMonth()] + " " + d.getDate();
+    var y = parseInt(iso.slice(0, 4), 10), mo = parseInt(iso.slice(5, 7), 10), d = parseInt(iso.slice(8, 10), 10);
+    if (parseInt(iso.slice(11, 13), 10) < NIGHT_CUTOFF) {
+      d -= 1;
+      if (d < 1) { mo -= 1; if (mo < 1) { mo = 12; y -= 1; } d = new Date(y, mo, 0).getDate(); }
+    }
+    return y + " " + MON[mo - 1] + " " + d;
   }
   function firstLine(s) { return (s || "").split(String.fromCharCode(10))[0]; }
   function esc(s) { return s.replace(/</g, "&lt;"); }
-  function liveClass(msg) {
+  function peek(msg) {
+    var i = msg.indexOf("(+");
+    if (i < 0) return null;
+    var j = msg.indexOf(")", i);
+    var nums = msg.slice(i + 2, j).split(" -");
+    var sep = ") - ";
+    var k = msg.indexOf(sep, i);
+    return { a: parseInt(nums[0], 10) || 0, r: parseInt((nums[1] || "0").trim(), 10) || 0,
+             frag: k >= 0 ? msg.slice(k + sep.length) : "" };
+  }
+  function docName(msg) {
+    var rest = (msg.split(":")[1] || "").trim();
+    var sp = rest.indexOf(" ");
+    return sp > 0 ? rest.slice(0, sp) : rest;
+  }
+  function docKey(msg) {
     if (msg.indexOf("wellbeing") > -1) return "doc-wellbeing";
     if (msg.indexOf("runtime") > -1) return "doc-runtime";
     return "";
@@ -56,8 +76,6 @@
     if (msg.indexOf("publish:") === 0) return msg.indexOf("(+") > -1 ? "doc" : "quiet";
     return "app";
   }
-  // live tail: page (up to 3 x 30) until we reach commits the baked
-  // archive already knows, then stop — the archive covers the rest
   function fetchTail(seen) {
     var out = [];
     function step(page) {
@@ -85,7 +103,7 @@
         var rows = live.map(function (c) {
           var msg = firstLine(c.commit.message);
           return { date: fmtDate(c.commit.author.date), msg: msg, url: c.html_url,
-                   bucket: liveBucket(msg), cls: liveClass(msg) };
+                   bucket: liveBucket(msg), cls: docKey(msg) };
         });
         (archive || []).forEach(function (e) {
           rows.push({ date: e.d, msg: e.m, url: e.u, bucket: e.b, cls: e.c });
@@ -98,26 +116,46 @@
       if (!rows.length) { el.innerHTML = '<div class="empty">no published history yet</div>'; return; }
       var groups = [], byDate = {};
       rows.forEach(function (r) {
-        if (!byDate[r.date]) { byDate[r.date] = { date: r.date, doc: [], quiet: [], app: [] }; groups.push(byDate[r.date]); }
-        byDate[r.date][r.bucket].push(r);
+        if (!byDate[r.date]) { byDate[r.date] = { date: r.date, docs: [], noise: [] }; groups.push(byDate[r.date]); }
+        if (r.bucket === "doc") byDate[r.date].docs.push(r);
+        else byDate[r.date].noise.push(r);
       });
       function rowHTML(r, cls) {
         return '<div class="row' + (cls || "") + '"><span class="date">' + r.date + '</span>' +
           '<span class="msg"><a class="' + (r.cls || "") + '" href="' + r.url + '" target="_blank" rel="noopener">' +
           esc(r.msg) + '</a></span></div>';
       }
-      function clumpHTML(g, list, label) {
+      function mergedDocHTML(g, list) {
+        var name = docName(list[0].msg), A = 0, R = 0;
+        list.forEach(function (r) { var p = peek(r.msg) || { a: 0, r: 0 }; A += p.a; R += p.r; });
+        var last = peek(list[0].msg) || { frag: "" };
+        var head = "publish: " + name + " (+" + A + " -" + R + ")" + (last.frag ? " - " + last.frag : "");
+        var cls = list[0].cls || "";
+        if (list.length === 1) {
+          return '<div class="row"><span class="date">' + g.date + '</span><span class="msg"><a class="' + cls + '" href="' + list[0].url + '" target="_blank" rel="noopener">' + esc(head) + '</a></span></div>';
+        }
+        var out = '<div class="row"><span class="date">' + g.date + '</span>' +
+          '<span class="msg"><a class="toggle ' + cls + '" href="#"><span class="caret">&#9656;</span> ' + esc(head) + ' (' + list.length + ' publishes)</a></span></div>';
+        out += '<div class="subs" hidden>' + list.map(function (r) { return rowHTML(r, " subrow"); }).join("") + '</div>';
+        return out;
+      }
+      function noiseHTML(g, list) {
         if (!list.length) return "";
         var teasers = list.slice(0, 3).map(function (r) { return esc(r.msg); }).join(" \u00b7 ") + (list.length > 3 ? " \u2026" : "");
         var out = '<div class="row"><span class="date">' + g.date + '</span>' +
-          '<span class="msg clump"><a href="#" class="toggle"><span class="caret">&#9656;</span> ' + label + ' (' + list.length + ') &mdash; ' + teasers + '</a></span></div>';
+          '<span class="msg clump"><a href="#" class="toggle"><span class="caret">&#9656;</span> app updates (' + list.length + ') &mdash; ' + teasers + '</a></span></div>';
         out += '<div class="subs" hidden>' + list.map(function (r) { return rowHTML(r, " subrow"); }).join("") + '</div>';
         return out;
       }
       el.innerHTML = groups.map(function (g) {
-        var out = g.doc.map(function (r) { return rowHTML(r, ""); }).join("");
-        out += clumpHTML(g, g.quiet, "publishes without content notes");
-        out += clumpHTML(g, g.app, "app updates");
+        var out = "", byDoc = {};
+        g.docs.forEach(function (r) {
+          var key = r.cls || docKey(r.msg) || "doc-other";
+          if (!byDoc[key]) byDoc[key] = [];
+          byDoc[key].push(r);
+        });
+        Object.keys(byDoc).forEach(function (k) { out += mergedDocHTML(g, byDoc[k]); });
+        out += noiseHTML(g, g.noise);
         return out;
       }).join("");
       el.addEventListener("click", function (e) {
