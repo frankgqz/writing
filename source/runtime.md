@@ -23,7 +23,7 @@ delegation - sub agents, mixture of agents, kanban, agent 2 agent
 
 # chat rooms
 agent (the setup itself)
-craft works (projects for me or others)
+craft, works (projects for me, others)
 creation (creative expression)
 esoteric (woo woo)
 general (incl tech)
@@ -37,55 +37,52 @@ user.md memory.md (auto injected every message) hot
 
 # memory (cool)
 skill library
-cooling shelf user → frank.md (taste) memory → hermes.md (lessons)
-chat-brief.md (chat specific)
-chat-log.md (summary - dream appended automatically)
-chat-thread.md (chat agent freeform notes)
-one home for knowledge - skill memory log, redundancy deleted
-promotion demotion (skill memory)(brief log)
+cool user.md → frank.md (taste) memory.md → hermes.md (lessons)
+chatspecific-brief.md (chat specific)
+chatspecific-log.md (summary - dream appended automatically)
+chatspecific-thread.md (chat agent freeform notes)
+sorting (skill memory hot/cool)(brief log) promotion demotion deletion de-dupe
 
-# disk memory
+# architecture and rules
+agents.md router to index.md
 index.md - map / pointer to authority files
-marks / flags (← ? ! → ✓ ~)
-stamps (whatwhy : auth time)
-notation preferences - chars before newline, dashes, spaces
-
-chat specific log/thread (longer length context)
+notation
+ marks / flags (← ? ! → ✓ ~)
+ stamps (whatwhy : auth time)
+ formatting - justify wrapping, dashes, spaces (vscode related)
 common language md
 scheduled jobs md - scripts/agent (time based)
-night dream job md 
+dream job md (overnight organising)
 tools / abilities md
-system architecture md - sandbox, docker, host lane, dream
+architecture md - sandbox, docker, host lane, dream
 
 # folders (project files)
 docs - summary, phonesync, brainstorm, systems
-atelier - agent folder (scratch working folder / temp / scheduling system / tools)
-staging folder
-vault backup folder
-craft / works - project files (me and others)
+craft, works - project folder (me, others)
+atelier - agent folder (scratch / tmp / scripts / tools / ai projets)
+vault - staging and backup folder
 
 # project 
-agents.md
-folder layout (source/repo)
-deployment
+agents.md or readme.md
+folder layout (git whole folder with /source/ or git in a /repo/ directory)
+tool stack, deployment
 
 # skills
 academy - skills curation, overview, import
-curator merge
-maintenance (append add structure discovery merging)
+overview - skill summary with tag filter
+curator maintenance (append add structure discovery merging)
 
 # scheduled 
 daily nighttime organization - dream
 compact promote demote memory/user
 compaction handoff / background pending suggest → (pan into memory skill log delete)
 multi day, daily, biweekly, weekly, fortnightly, monthly script bundles
-microsoft todo auto import
+phone notes auto import
 document auto publishing
 
 # recovery backup history
-git for memory
-git for specific projects
-state.db snapshot
+git for memory, specific projects
+state.db (message log) snapshot
 skills snapshot
 
 # security reporting
@@ -96,9 +93,8 @@ audit log, tripwire
 
 # vscode
 workspace - preloaded folders
-themes
-on mobile - shortcut maker
-notation tweaks
+themes, notation tweaks
+direct link to repo on mobile - shortcut maker
 
 # prompting
 deliverable - exploration/build/teach
