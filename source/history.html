@@ -36,10 +36,19 @@
 <body>
   <header>
     <span class="name">history</span>
-    <a href="/">← wellbeing.md</a>
+    <a id="back" href="/">← wellbeing.md</a>
   </header>
   <main id="list"><div class="empty">loading…</div></main>
 <script>
+  (function () {
+    var q = new URLSearchParams(location.search).get("doc");
+    if (q) {
+      if (q.slice(-3) !== ".md") q += ".md";
+      var b = document.getElementById("back");
+      b.href = "/#" + q;
+      b.textContent = "\u2190 " + q;
+    }
+  })();
   var NIGHT_CUTOFF = 7;  // diary-day: commits before 7am belong to the previous entry
   function fmtDate(iso) {
     var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

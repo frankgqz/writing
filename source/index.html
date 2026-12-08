@@ -66,7 +66,7 @@
           <a href="#" id="saveepub">.epub</a>
         </span>
       </span>
-      <a href="/history">history</a>
+      <a href="/history" id="histlink">history</a>
     </span>
   </header>
   <div id="editor"></div>
@@ -211,6 +211,7 @@ require(["vs/editor/editor.main"], function () {
     current = name;
     if (push) location.hash = docBase(name);
     document.getElementById("docbtn").textContent = name;
+    document.getElementById("histlink").href = "/history?doc=" + encodeURIComponent(name);
     document.title = docBase(name) + " \u2014 Frank Gao";
     return fetch(name).then(function (r) {
       setUpdated(r.headers.get("last-modified"));
