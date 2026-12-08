@@ -1,8 +1,22 @@
-# *ai workshop*
-continuitiy structure for people learning how to use AI better
+# *runtime*
+persistent environment for enhancing ai's capability
+
+# *flow*
+speak into room
+- context assembles (soul / memory / brief / skill discovery)
+- work (code / tools used / skill etc)
+- work happens (code )
+compaction squeezes (new session clock, not wall clock)
+- what survives (memory / brief / thread / files / skill)
+night shift
+- dream (pans chat / files logs / sweeps memory)
+morning
+- workspace memory can shift
+new work
 
 # language model
-openrouter key - access to hundreds of providers
+hermes - the actual base agent app chosen
+openrouter key - access to hundreds of ai providers/models
 intelligence, cost (input, cached input, output), flash version
 settings - think time, context
 delegation - sub agents, mixture of agents, kanban, agent 2 agent
@@ -10,7 +24,7 @@ delegation - sub agents, mixture of agents, kanban, agent 2 agent
 # chat rooms
 agent (the setup itself)
 craft works (projects for me or others)
-creation (creative arts)
+creation (creative expression)
 esoteric (woo woo)
 general (incl tech)
 irl (inc blusiness)
@@ -65,6 +79,8 @@ daily nighttime organization - dream
 compact promote demote memory/user
 compaction handoff / background pending suggest → (pan into memory skill log delete)
 multi day, daily, biweekly, weekly, fortnightly, monthly script bundles
+microsoft todo auto import
+document auto publishing
 
 # recovery backup history
 git for memory
@@ -84,18 +100,7 @@ themes
 on mobile - shortcut maker
 notation tweaks
 
-# *flow*
-speak into room
-- context assembles (soul / memory / brief / skill discovery)
-- work happens (code / tools used / skill learnings etc)
-compaction squeezes (new session clock, not wall clock)
-- what survives (memory / brief / thread / files / skill)
-night shift
-- dream (pans chat / files logs / sweeps memory)
-morning
-- workspace memory can shift
-new work
-
 # prompting
 deliverable - exploration/build/teach
 question list
+sacral decision making
