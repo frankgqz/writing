@@ -25,16 +25,22 @@
   header a:hover { color: #66D9EF; border-color: #66D9EF; }
   header .spacer { flex: 1; }
   .menu-wrap { position: relative; display: inline-block; }
-  #savemenu, #docmenu, #fontmenu {
+  #savemenu, #docmenu {
     position: absolute; top: 100%; margin-top: 8px;
     display: flex; flex-direction: column; gap: 3px;
     background: #252526; border: 1px solid #2C2C2C; padding: 7px 12px;
     z-index: 10;
   }
-  #savemenu, #fontmenu { right: 0; }
+  #savemenu { right: 0; }
   #docmenu { left: 0; }
-  #savemenu[hidden], #docmenu[hidden], #fontmenu[hidden] { display: none; }
-  #savemenu a, #docmenu a, #fontmenu a { border: 0; padding: 2px 0; }
+  #savemenu[hidden], #docmenu[hidden] { display: none; }
+  #savemenu a, #docmenu a { border: 0; padding: 2px 0; }
+  #fontpct {
+    width: 3.2em; background: transparent; color: #A6E22E;
+    border: 0; border-bottom: 1px solid #444; font: inherit;
+    text-align: right; padding: 0;
+  }
+  #fontpct:focus { outline: none; border-color: #66D9EF; color: #66D9EF; }
   .crumb { color: #6E6E6E; }
   .monaco-editor .inputarea { font-size: 16px !important; }
   .right { display: flex; align-items: baseline; gap: 0.9em; margin-left: auto; }
@@ -50,10 +56,7 @@
     <span class="updated" id="updated"></span>
     <span class="spacer"></span>
     <span class="right">
-      <span class="menu-wrap">
-        <a href="#" id="fontbtn">100%</a>
-        <span id="fontmenu" hidden></span>
-      </span>
+      <span class="fontctl"><input id="fontpct" type="text" inputmode="numeric" maxlength="3" value="100">%</span>
       <span class="menu-wrap">
         <a href="#" id="savebtn">save</a>
         <span id="savemenu" hidden>
@@ -153,13 +156,18 @@ require(["vs/editor/editor.main"], function () {
   });
 
   var ed = null;
-  var pct = parseInt(localStorage.getItem("writing.fontPct") || "100", 10);
-  if (!(pct >= 80 && pct <= 200)) pct = 100;
+  function readPct() {
+    var m = document.cookie.match(/(?:^|; )fontPct=([0-9]+)/);
+    return m ? parseInt(m[1], 10) : 100;
+  }
+  var pct = readPct();
+  if (!(pct >= 50 && pct <= 300)) pct = 100;
   function fsize() { return 13.5 * pct / 100; }
   function setPct(n) {
-    pct = n;
-    try { localStorage.setItem("writing.fontPct", String(pct)); } catch (e) {}
-    document.getElementById("fontbtn").textContent = pct + "%";
+    pct = Math.max(50, Math.min(300, n || 100));
+    document.cookie = "fontPct=" + pct + "; path=/; max-age=31536000";
+    var fp = document.getElementById("fontpct");
+    if (fp && fp.value !== String(pct)) fp.value = String(pct);
     if (ed) ed.updateOptions({ fontSize: fsize(), lineHeight: Math.round(fsize() * 1.55) });
   }
   function docBase(name) { return name.slice(-3) === ".md" ? name.slice(0, -3) : name; }
@@ -297,25 +305,17 @@ require(["vs/editor/editor.main"], function () {
       if (!e.target.closest(".menu-wrap")) {
         menu.hidden = true;
         document.getElementById("docmenu").hidden = true;
-        document.getElementById("fontmenu").hidden = true;
       }
     });
     ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, saveMd);
     var relayout = function () { if (ed) ed.layout(); };
     window.addEventListener("resize", relayout);
     window.addEventListener("orientationchange", function () { setTimeout(relayout, 150); });
-    var fmenu = document.getElementById("fontmenu");
-    [80, 90, 100, 110, 125, 150, 200].forEach(function (n) {
-      var a = document.createElement("a");
-      a.href = "#"; a.textContent = n + "%";
-      a.addEventListener("click", function (e) {
-        e.preventDefault(); fmenu.hidden = true; setPct(n);
-      });
-      fmenu.appendChild(a);
+    var fp = document.getElementById("fontpct");
+    fp.addEventListener("change", function () {
+      setPct(parseInt(fp.value, 10));
     });
-    document.getElementById("fontbtn").addEventListener("click", function (e) {
-      e.preventDefault(); fmenu.hidden = !fmenu.hidden;
-    });
+    fp.addEventListener("focus", function () { fp.select(); });
     setPct(pct);
 
   });
