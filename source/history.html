@@ -29,6 +29,8 @@
   .subrow .date { color: #6E6E6E; }
   .subrow .msg a { color: #D4D4D4; }
   .subrow .msg a:hover { color: #66D9EF; }
+  .msg a.doc-wellbeing { color: #A6E22E; }
+  .msg a.doc-runtime { color: #66D9EF; }
 </style>
 </head>
 <body>
@@ -73,14 +75,20 @@ fetch("https://api.github.com/repos/frankgqz/writing/commits?per_page=50")
       if (!byDate[ds]) { byDate[ds] = { date: ds, doc: [], app: [] }; groups.push(byDate[ds]); }
       (isDoc(c) ? byDate[ds].doc : byDate[ds].app).push(c);
     });
-    function rowHTML(c, ds, cls) {
+    function docClass(c) {
+      var m = c.commit.message || "";
+      if (m.indexOf("wellbeing") > -1) return " doc-wellbeing";
+      if (m.indexOf("runtime") > -1) return " doc-runtime";
+      return "";
+    }
+    function rowHTML(c, ds, cls, linkCls) {
       var msg = (c.commit.message || "").split(String.fromCharCode(10))[0];
       return '<div class="row' + (cls || "") + '"><span class="date">' + ds + '</span>' +
-        '<span class="msg"><a href="' + c.html_url + '" target="_blank" rel="noopener">' +
+        '<span class="msg"><a class="' + (linkCls || "") + '" href="' + c.html_url + '" target="_blank" rel="noopener">' +
         esc(msg) + '</a></span></div>';
     }
     el.innerHTML = groups.map(function (g) {
-      var out = g.doc.map(function (c) { return rowHTML(c, g.date, ""); }).join("");
+      var out = g.doc.map(function (c) { return rowHTML(c, g.date, "", docClass(c)); }).join("");
       if (!g.app.length) return out;
       var teasers = g.app.slice(0, 3).map(function (c) {
         return esc((c.commit.message || "").split(String.fromCharCode(10))[0]);
