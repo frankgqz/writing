@@ -23,6 +23,12 @@
   .msg a { color: #66D9EF; text-decoration: none; }
   .msg a:hover { text-decoration: underline; }
   .empty { color: #6E6E6E; padding-top: 18px; }
+  .clump a { color: #D4D4D4; text-decoration: none; border-bottom: 1px solid #444; }
+  .clump a:hover { color: #66D9EF; border-color: #66D9EF; }
+  .subrow { padding-left: 28px; border-bottom: 0; }
+  .subrow .date { color: #6E6E6E; }
+  .subrow .msg a { color: #D4D4D4; }
+  .subrow .msg a:hover { color: #66D9EF; }
 </style>
 </head>
 <body>
@@ -47,14 +53,54 @@ fetch("https://api.github.com/repos/frankgqz/writing/commits?per_page=50")
       el.innerHTML = '<div class="empty">no published history yet</div>';
       return;
     }
-    el.innerHTML = commits.map(function (c) {
+    function isDoc(c) {
+      var f = c.files || [];
+      for (var i = 0; i < f.length; i++) {
+        var n = f[i].filename;
+        if (n.indexOf("source/") === 0 && n.slice(-3) === ".md") return true;
+      }
+      if (!f.length) {
+        var m = c.commit.message || "";
+        return m.indexOf("publish:") === 0 && m.indexOf("(+") > -1;
+      }
+      return false;
+    }
+    function esc(s) { return s.replace(/</g, "&lt;"); }
+    var groups = [], byDate = {};
+    commits.forEach(function (c) {
       var d = new Date(c.commit.author.date);
       var ds = d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-      var msg = (c.commit.message || "").split("\n")[0];
-      return '<div class="row"><span class="date">' + ds + '</span>' +
+      if (!byDate[ds]) { byDate[ds] = { date: ds, doc: [], app: [] }; groups.push(byDate[ds]); }
+      (isDoc(c) ? byDate[ds].doc : byDate[ds].app).push(c);
+    });
+    function rowHTML(c, ds, cls) {
+      var msg = (c.commit.message || "").split(String.fromCharCode(10))[0];
+      return '<div class="row' + (cls || "") + '"><span class="date">' + ds + '</span>' +
         '<span class="msg"><a href="' + c.html_url + '" target="_blank" rel="noopener">' +
-        msg.replace(/</g, "&lt;") + '</a></span></div>';
+        esc(msg) + '</a></span></div>';
+    }
+    el.innerHTML = groups.map(function (g) {
+      var out = g.doc.map(function (c) { return rowHTML(c, g.date, ""); }).join("");
+      if (!g.app.length) return out;
+      var teasers = g.app.slice(0, 3).map(function (c) {
+        return esc((c.commit.message || "").split(String.fromCharCode(10))[0]);
+      }).join(" \u00b7 ") + (g.app.length > 3 ? " \u2026" : "");
+      out += '<div class="row"><span class="date">' + g.date + '</span>' +
+        '<span class="msg clump"><a href="#" class="toggle"><span class="caret">&#9656;</span> app updates (' + g.app.length + ') &mdash; ' + teasers + '</a></span></div>';
+      out += '<div class="subs" hidden>' + g.app.map(function (c) {
+        return rowHTML(c, g.date, " subrow");
+      }).join("") + '</div>';
+      return out;
     }).join("");
+    el.addEventListener("click", function (e) {
+      var a = e.target.closest ? e.target.closest("a.toggle") : null;
+      if (!a) return;
+      e.preventDefault();
+      var subs = a.closest(".row").nextElementSibling;
+      if (!subs || !subs.classList.contains("subs")) return;
+      subs.hidden = !subs.hidden;
+      a.querySelector(".caret").innerHTML = subs.hidden ? "&#9656;" : "&#9662;";
+    });
   })
   .catch(function () {
     document.getElementById("list").innerHTML = '<div class="empty">history unavailable</div>';
