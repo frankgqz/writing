@@ -109,7 +109,7 @@
         (archive || []).forEach(function (e) {
           if (e.b !== "drop") rows.push({ date: e.d, msg: e.m, url: e.u, bucket: e.b, cls: e.c });
         });
-        return rows;
+        return rows.filter(function (r) { return r.bucket !== "drop"; });
       });
     })
     .then(function (rows) {
