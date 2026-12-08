@@ -25,20 +25,27 @@
   header a:hover { color: #66D9EF; border-color: #66D9EF; }
   header .spacer { flex: 1; }
   .menu-wrap { position: relative; display: inline-block; }
-  #savemenu {
-    position: absolute; top: 100%; right: 0; margin-top: 8px;
+  #savemenu, #docmenu {
+    position: absolute; top: 100%; margin-top: 8px;
     display: flex; flex-direction: column; gap: 3px;
     background: #252526; border: 1px solid #2C2C2C; padding: 7px 12px;
     z-index: 10;
   }
-  #savemenu[hidden] { display: none; }
-  #savemenu a { border: 0; padding: 2px 0; }
+  #savemenu { right: 0; }
+  #docmenu { left: 0; }
+  #savemenu[hidden], #docmenu[hidden] { display: none; }
+  #savemenu a, #docmenu a { border: 0; padding: 2px 0; }
+  .crumb { color: #6E6E6E; }
   #editor { flex: 1; min-height: 0; }
 </style>
 </head>
 <body>
   <header>
-    <span class="name">wellbeing.md</span>
+    <span class="menu-wrap">
+      <span class="crumb">docs ></span>
+      <a href="#" id="docbtn" class="name">wellbeing.md</a>
+      <span id="docmenu" hidden></span>
+    </span>
     <span class="updated" id="updated"></span>
     <span class="spacer"></span>
     <span class="menu-wrap">
@@ -138,8 +145,55 @@ require(["vs/editor/editor.main"], function () {
     }
   });
 
-  fetch("wellbeing.md").then(function (r) { return r.text(); }).then(function (text) {
-    var ed = monaco.editor.create(document.getElementById("editor"), {
+  var ed = null;
+  function docBase(name) { return name.slice(-3) === ".md" ? name.slice(0, -3) : name; }
+  function hashName() {
+    var h = (location.hash || "").replace(/^#/, "");
+    return h ? (h.slice(-3) === ".md" ? h : h + ".md") : "";
+  }
+  var current = hashName() || "wellbeing.md";
+  function setUpdated(lm) {
+    document.getElementById("updated").textContent = lm
+      ? "updated " + new Date(lm).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
+      : "";
+  }
+  function loadDoc(name, push) {
+    current = name;
+    if (push) location.hash = docBase(name);
+    document.getElementById("docbtn").textContent = name;
+    document.title = docBase(name) + " \u2014 Frank Gao";
+    return fetch(name).then(function (r) {
+      setUpdated(r.headers.get("last-modified"));
+      return r.text();
+    }).then(function (text) {
+      if (ed) { ed.setValue(text); ed.setScrollTop(0); }
+      return text;
+    });
+  }
+  window.addEventListener("hashchange", function () {
+    var name = hashName();
+    if (name && name !== current) loadDoc(name, false);
+  });
+  fetch("docs.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () {
+    return null;
+  }).then(function (list) {
+    if (!list || !list.length) list = ["wellbeing.md"];
+    if (list.indexOf(current) < 0) current = list[0];
+    var dm = document.getElementById("docmenu");
+    list.forEach(function (name) {
+      var a = document.createElement("a");
+      a.href = "#" + docBase(name);
+      a.textContent = name;
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        dm.hidden = true;
+        loadDoc(name, true);
+      });
+      dm.appendChild(a);
+    });
+    return loadDoc(current, false);
+  }).then(function (text) {
+    ed = monaco.editor.create(document.getElementById("editor"), {
       value: text,
       language: "pioka-md",
       theme: "pioka",
@@ -164,11 +218,11 @@ require(["vs/editor/editor.main"], function () {
       URL.revokeObjectURL(a.href);
     }
     function saveMd() {
-      download("wellbeing.md",
+      download(current,
         new Blob([ed.getValue()], { type: "text/markdown" }));
     }
     function saveEpub() {
-      var title = "wellbeing";
+      var title = docBase(current);
       var esc = function (s) {
         return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       };
@@ -181,7 +235,7 @@ require(["vs/editor/editor.main"], function () {
       var opf = '<?xml version="1.0" encoding="utf-8"?>\n' +
         '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">' +
         '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">' +
-        '<dc:identifier id="id">writing.gqz.app/wellbeing</dc:identifier>' +
+        '<dc:identifier id="id">writing.gqz.app/' + docBase(current) + '</dc:identifier>' +
         '<dc:title>' + esc(title) + '</dc:title><dc:creator>Frank Gao</dc:creator>' +
         '<dc:language>en</dc:language>' +
         '<meta property="dcterms:modified">' + new Date().toISOString().replace(/\.\d+Z$/, "Z") + '</meta>' +
@@ -193,7 +247,7 @@ require(["vs/editor/editor.main"], function () {
         '<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">' +
         '<head><meta charset="utf-8"/><title>Contents</title></head><body>' +
         '<nav epub:type="toc"><h1>Contents</h1><ol>' +
-        '<li><a href="text.xhtml">wellbeing</a></li></ol></nav></body></html>';
+        '<li><a href="text.xhtml">' + docBase(current) + '</a></li></ol></nav></body></html>';
       var container = '<?xml version="1.0" encoding="utf-8"?>\n' +
         '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">' +
         '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>' +
@@ -205,7 +259,7 @@ require(["vs/editor/editor.main"], function () {
       zip.file("OEBPS/nav.xhtml", nav);
       zip.file("OEBPS/text.xhtml", text);
       zip.generateAsync({ type: "blob", mimeType: "application/epub+zip" })
-        .then(function (blob) { download("wellbeing.epub", blob); });
+        .then(function (blob) { download(docBase(current) + ".epub", blob); });
     }
     var menu = document.getElementById("savemenu");
     document.getElementById("savebtn").addEventListener("click", function (e) {
@@ -217,14 +271,19 @@ require(["vs/editor/editor.main"], function () {
     document.getElementById("saveepub").addEventListener("click", function (e) {
       e.preventDefault(); menu.hidden = true; saveEpub();
     });
+    document.getElementById("docbtn").addEventListener("click", function (e) {
+      e.preventDefault();
+      var dm = document.getElementById("docmenu");
+      dm.hidden = !dm.hidden;
+    });
     document.addEventListener("click", function (e) {
-      if (!e.target.closest(".menu-wrap")) menu.hidden = true;
+      if (!e.target.closest(".menu-wrap")) {
+        menu.hidden = true;
+        document.getElementById("docmenu").hidden = true;
+      }
     });
     ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, saveMd);
 
-    var lm = r && r.headers && r.headers.get("last-modified");
-    if (lm) document.getElementById("updated").textContent =
-      "updated " + new Date(lm).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   });
 });
 </script>
