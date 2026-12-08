@@ -37,11 +37,12 @@
   #savemenu a, #docmenu a { border: 0; padding: 2px 0; }
   #fontpct {
     width: 3ch; background: transparent; color: #D4D4D4;
-    border: 0; border-bottom: 1px solid #444; font: inherit;
+    border: 0; font: inherit;
     text-align: right; padding: 0;
   }
-  #fontpct:focus { outline: none; border-color: #66D9EF; color: #66D9EF; }
-  .fontctl { color: #D4D4D4; }
+  #fontpct:focus { outline: none; color: #66D9EF; }
+  .fontctl { display: inline-block; color: #D4D4D4; border-bottom: 1px solid #444; padding-bottom: 1px; }
+  .fontctl:focus-within { border-color: #66D9EF; }
   .crumb { color: #6E6E6E; }
   .monaco-editor .inputarea { font-size: 16px !important; }
   .right { display: flex; align-items: baseline; gap: 0.9em; margin-left: auto; }
