@@ -40,85 +40,96 @@
   </header>
   <main id="list"><div class="empty">loading…</div></main>
 <script>
-fetch("https://api.github.com/repos/frankgqz/writing/commits?per_page=100")
-  .then(function (r) { return r.ok ? r.json() : []; })
-  .then(function (commits) {
-    // quiet publishes (no content note) clump per day below instead of being dropped
-    var el = document.getElementById("list");
-    if (!commits.length) {
-      el.innerHTML = '<div class="empty">no published history yet</div>';
-      return;
+  function fmtDate(iso) {
+    var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var d = new Date(iso);
+    return d.getFullYear() + " " + MON[d.getMonth()] + " " + d.getDate();
+  }
+  function firstLine(s) { return (s || "").split(String.fromCharCode(10))[0]; }
+  function esc(s) { return s.replace(/</g, "&lt;"); }
+  function liveClass(msg) {
+    if (msg.indexOf("wellbeing") > -1) return "doc-wellbeing";
+    if (msg.indexOf("runtime") > -1) return "doc-runtime";
+    return "";
+  }
+  function liveBucket(msg) {
+    if (msg.indexOf("publish:") === 0) return msg.indexOf("(+") > -1 ? "doc" : "quiet";
+    return "app";
+  }
+  // live tail: page (up to 3 x 30) until we reach commits the baked
+  // archive already knows, then stop — the archive covers the rest
+  function fetchTail(seen) {
+    var out = [];
+    function step(page) {
+      if (page > 3) return Promise.resolve(out);
+      return fetch("https://api.github.com/repos/frankgqz/writing/commits?per_page=30&page=" + page)
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .catch(function () { return []; })
+        .then(function (list) {
+          for (var i = 0; i < list.length; i++) {
+            if (seen[list[i].sha]) return out;
+            out.push(list[i]);
+          }
+          return list.length ? step(page + 1) : out;
+        });
     }
-    function isDoc(c) {
-      var f = c.files || [];
-      for (var i = 0; i < f.length; i++) {
-        var n = f[i].filename;
-        if (n.indexOf("source/") === 0 && n.slice(-3) === ".md") return true;
+    return step(1);
+  }
+  fetch("/history.json")
+    .then(function (r) { return r.ok ? r.json() : []; })
+    .catch(function () { return []; })
+    .then(function (archive) {
+      var seen = {};
+      (archive || []).forEach(function (e) { seen[e.s] = 1; });
+      return fetchTail(seen).then(function (live) {
+        var rows = live.map(function (c) {
+          var msg = firstLine(c.commit.message);
+          return { date: fmtDate(c.commit.author.date), msg: msg, url: c.html_url,
+                   bucket: liveBucket(msg), cls: liveClass(msg) };
+        });
+        (archive || []).forEach(function (e) {
+          rows.push({ date: e.d, msg: e.m, url: e.u, bucket: e.b, cls: e.c });
+        });
+        return rows;
+      });
+    })
+    .then(function (rows) {
+      var el = document.getElementById("list");
+      if (!rows.length) { el.innerHTML = '<div class="empty">no published history yet</div>'; return; }
+      var groups = [], byDate = {};
+      rows.forEach(function (r) {
+        if (!byDate[r.date]) { byDate[r.date] = { date: r.date, doc: [], quiet: [], app: [] }; groups.push(byDate[r.date]); }
+        byDate[r.date][r.bucket].push(r);
+      });
+      function rowHTML(r, cls) {
+        return '<div class="row' + (cls || "") + '"><span class="date">' + r.date + '</span>' +
+          '<span class="msg"><a class="' + (r.cls || "") + '" href="' + r.url + '" target="_blank" rel="noopener">' +
+          esc(r.msg) + '</a></span></div>';
       }
-      if (!f.length) {
-        var m = c.commit.message || "";
-        return m.indexOf("publish:") === 0 && m.indexOf("(+") > -1;
+      function clumpHTML(g, list, label) {
+        if (!list.length) return "";
+        var teasers = list.slice(0, 3).map(function (r) { return esc(r.msg); }).join(" \u00b7 ") + (list.length > 3 ? " \u2026" : "");
+        var out = '<div class="row"><span class="date">' + g.date + '</span>' +
+          '<span class="msg clump"><a href="#" class="toggle"><span class="caret">&#9656;</span> ' + label + ' (' + list.length + ') &mdash; ' + teasers + '</a></span></div>';
+        out += '<div class="subs" hidden>' + list.map(function (r) { return rowHTML(r, " subrow"); }).join("") + '</div>';
+        return out;
       }
-      return false;
-    }
-    function isQuietDoc(c) {
-      var m = c.commit.message || "";
-      return m.indexOf("publish:") === 0 && m.indexOf("(+") === -1;
-    }
-    function esc(s) { return s.replace(/</g, "&lt;"); }
-    var groups = [], byDate = {};
-    commits.forEach(function (c) {
-      var d = new Date(c.commit.author.date);
-      var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      var ds = d.getFullYear() + " " + MON[d.getMonth()] + " " + d.getDate();
-      if (!byDate[ds]) { byDate[ds] = { date: ds, doc: [], qdoc: [], app: [] }; groups.push(byDate[ds]); }
-      if (isDoc(c)) byDate[ds].doc.push(c);
-      else if (isQuietDoc(c)) byDate[ds].qdoc.push(c);
-      else byDate[ds].app.push(c);
+      el.innerHTML = groups.map(function (g) {
+        var out = g.doc.map(function (r) { return rowHTML(r, ""); }).join("");
+        out += clumpHTML(g, g.quiet, "publishes without content notes");
+        out += clumpHTML(g, g.app, "app updates");
+        return out;
+      }).join("");
+      el.addEventListener("click", function (e) {
+        var a = e.target.closest ? e.target.closest("a.toggle") : null;
+        if (!a) return;
+        e.preventDefault();
+        var subs = a.closest(".row").nextElementSibling;
+        if (!subs || !subs.classList.contains("subs")) return;
+        subs.hidden = !subs.hidden;
+        a.querySelector(".caret").innerHTML = subs.hidden ? "&#9656;" : "&#9662;";
+      });
     });
-    function docClass(c) {
-      var m = c.commit.message || "";
-      if (m.indexOf("wellbeing") > -1) return " doc-wellbeing";
-      if (m.indexOf("runtime") > -1) return " doc-runtime";
-      return "";
-    }
-    function rowHTML(c, ds, cls, linkCls) {
-      var msg = (c.commit.message || "").split(String.fromCharCode(10))[0];
-      return '<div class="row' + (cls || "") + '"><span class="date">' + ds + '</span>' +
-        '<span class="msg"><a class="' + (linkCls || "") + '" href="' + c.html_url + '" target="_blank" rel="noopener">' +
-        esc(msg) + '</a></span></div>';
-    }
-    function clumpHTML(g, list, label) {
-      if (!list.length) return "";
-      var teasers = list.slice(0, 3).map(function (c) {
-        return esc((c.commit.message || "").split(String.fromCharCode(10))[0]);
-      }).join(" \u00b7 ") + (list.length > 3 ? " \u2026" : "");
-      var out = '<div class="row"><span class="date">' + g.date + '</span>' +
-        '<span class="msg clump"><a href="#" class="toggle"><span class="caret">&#9656;</span> ' + label + ' (' + list.length + ') &mdash; ' + teasers + '</a></span></div>';
-      out += '<div class="subs" hidden>' + list.map(function (c) {
-        return rowHTML(c, g.date, " subrow", docClass(c));
-      }).join("") + '</div>';
-      return out;
-    }
-    el.innerHTML = groups.map(function (g) {
-      var out = g.doc.map(function (c) { return rowHTML(c, g.date, "", docClass(c)); }).join("");
-      out += clumpHTML(g, g.qdoc, "publishes without content notes");
-      out += clumpHTML(g, g.app, "app updates");
-      return out;
-    }).join("");
-    el.addEventListener("click", function (e) {
-      var a = e.target.closest ? e.target.closest("a.toggle") : null;
-      if (!a) return;
-      e.preventDefault();
-      var subs = a.closest(".row").nextElementSibling;
-      if (!subs || !subs.classList.contains("subs")) return;
-      subs.hidden = !subs.hidden;
-      a.querySelector(".caret").innerHTML = subs.hidden ? "&#9656;" : "&#9662;";
-    });
-  })
-  .catch(function () {
-    document.getElementById("list").innerHTML = '<div class="empty">history unavailable</div>';
-  });
 </script>
 </body>
 </html>
