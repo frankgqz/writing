@@ -36,6 +36,7 @@
   #savemenu[hidden], #docmenu[hidden] { display: none; }
   #savemenu a, #docmenu a { border: 0; padding: 2px 0; }
   .crumb { color: #6E6E6E; }
+  .monaco-editor .inputarea { font-size: 16px !important; }
   .right { display: flex; align-items: baseline; gap: 1.2em; margin-left: auto; }
   #editor { flex: 1; min-height: 0; }
 </style>
@@ -50,6 +51,8 @@
     <span class="updated" id="updated"></span>
     <span class="spacer"></span>
     <span class="right">
+      <a href="#" id="fontdown" title="smaller text">a−</a>
+      <a href="#" id="fontup" title="bigger text">a+</a>
       <span class="menu-wrap">
         <a href="#" id="savebtn">save</a>
         <span id="savemenu" hidden>
@@ -149,6 +152,13 @@ require(["vs/editor/editor.main"], function () {
   });
 
   var ed = null;
+  var fsize = parseFloat(localStorage.getItem("writing.fontSize"));
+  if (!(fsize >= 9 && fsize <= 28)) fsize = 13.5;
+  function setFont(n) {
+    fsize = Math.max(9, Math.min(28, n));
+    try { localStorage.setItem("writing.fontSize", String(fsize)); } catch (e) {}
+    if (ed) ed.updateOptions({ fontSize: fsize, lineHeight: Math.round(fsize * 1.55) });
+  }
   function docBase(name) { return name.slice(-3) === ".md" ? name.slice(0, -3) : name; }
   function hashName() {
     var h = (location.hash || "").replace(/^#/, "");
@@ -201,8 +211,8 @@ require(["vs/editor/editor.main"], function () {
       automaticLayout: true,
       language: "pioka-md",
       theme: "pioka",
-      fontSize: 13.5,
-      lineHeight: 21,
+      fontSize: fsize,
+      lineHeight: Math.round(fsize * 1.55),
       fontFamily: 'Consolas, "SF Mono", Menlo, monospace',
       wordWrap: "on",
       wrappingIndent: "same",
@@ -290,6 +300,12 @@ require(["vs/editor/editor.main"], function () {
     var relayout = function () { if (ed) ed.layout(); };
     window.addEventListener("resize", relayout);
     window.addEventListener("orientationchange", function () { setTimeout(relayout, 150); });
+    document.getElementById("fontup").addEventListener("click", function (e) {
+      e.preventDefault(); setFont(fsize + 1);
+    });
+    document.getElementById("fontdown").addEventListener("click", function (e) {
+      e.preventDefault(); setFont(fsize - 1);
+    });
 
   });
 });
