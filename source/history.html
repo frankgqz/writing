@@ -71,7 +71,8 @@ fetch("https://api.github.com/repos/frankgqz/writing/commits?per_page=50")
     var groups = [], byDate = {};
     commits.forEach(function (c) {
       var d = new Date(c.commit.author.date);
-      var ds = d.getFullYear() + " " + d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      var ds = d.getFullYear() + " " + MON[d.getMonth()] + " " + d.getDate();
       if (!byDate[ds]) { byDate[ds] = { date: ds, doc: [], app: [] }; groups.push(byDate[ds]); }
       (isDoc(c) ? byDate[ds].doc : byDate[ds].app).push(c);
     });
