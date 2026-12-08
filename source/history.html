@@ -73,7 +73,8 @@
     return "";
   }
   function liveBucket(msg) {
-    if (msg.indexOf("publish:") === 0) return msg.indexOf("(+") > -1 ? "doc" : "quiet";
+    if (msg.indexOf("publish:") === 0) return msg.indexOf("(+") > -1 ? "doc" : "drop";
+    if (msg.indexOf("chore:") === 0) return "drop";
     return "app";
   }
   function fetchTail(seen) {
@@ -106,7 +107,7 @@
                    bucket: liveBucket(msg), cls: docKey(msg) };
         });
         (archive || []).forEach(function (e) {
-          rows.push({ date: e.d, msg: e.m, url: e.u, bucket: e.b, cls: e.c });
+          if (e.b !== "drop") rows.push({ date: e.d, msg: e.m, url: e.u, bucket: e.b, cls: e.c });
         });
         return rows;
       });
@@ -120,9 +121,9 @@
         if (r.bucket === "doc") byDate[r.date].docs.push(r);
         else byDate[r.date].noise.push(r);
       });
-      function rowHTML(r, cls) {
+      function rowHTML(r, cls, linkCls) {
         return '<div class="row' + (cls || "") + '"><span class="date">' + r.date + '</span>' +
-          '<span class="msg"><a class="' + (r.cls || "") + '" href="' + r.url + '" target="_blank" rel="noopener">' +
+          '<span class="msg"><a class="' + (linkCls === undefined ? (r.cls || "") : linkCls) + '" href="' + r.url + '" target="_blank" rel="noopener">' +
           esc(r.msg) + '</a></span></div>';
       }
       function mergedDocHTML(g, list) {
@@ -136,7 +137,7 @@
         }
         var out = '<div class="row"><span class="date">' + g.date + '</span>' +
           '<span class="msg"><a class="toggle ' + cls + '" href="#"><span class="caret">&#9656;</span> ' + esc(head) + ' (' + list.length + ' publishes)</a></span></div>';
-        out += '<div class="subs" hidden>' + list.map(function (r) { return rowHTML(r, " subrow"); }).join("") + '</div>';
+        out += '<div class="subs" hidden>' + list.map(function (r) { return rowHTML(r, " subrow", ""); }).join("") + '</div>';
         return out;
       }
       function noiseHTML(g, list) {
@@ -144,7 +145,7 @@
         var teasers = list.slice(0, 3).map(function (r) { return esc(r.msg); }).join(" \u00b7 ") + (list.length > 3 ? " \u2026" : "");
         var out = '<div class="row"><span class="date">' + g.date + '</span>' +
           '<span class="msg clump"><a href="#" class="toggle"><span class="caret">&#9656;</span> app updates (' + list.length + ') &mdash; ' + teasers + '</a></span></div>';
-        out += '<div class="subs" hidden>' + list.map(function (r) { return rowHTML(r, " subrow"); }).join("") + '</div>';
+        out += '<div class="subs" hidden>' + list.map(function (r) { return rowHTML(r, " subrow", ""); }).join("") + '</div>';
         return out;
       }
       el.innerHTML = groups.map(function (g) {
