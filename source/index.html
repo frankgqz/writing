@@ -187,7 +187,7 @@ require(["vs/editor/editor.main"], function () {
   }
   var pct = readPct();
   if (!(pct >= 40 && pct <= 300)) pct = 100;
-  function fsize() { return 11.99 * pct / 100; }
+  function fsize() { return 12.01 * pct / 100; }
   function setPct(n) {
     pct = Math.max(40, Math.min(300, n || 100));
     document.cookie = "fontPct=" + pct + "; path=/; max-age=31536000";
