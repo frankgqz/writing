@@ -185,10 +185,10 @@ require(["vs/editor/editor.main"], function () {
     return m ? parseInt(m[1], 10) : 100;
   }
   var pct = readPct();
-  if (!(pct >= 40 && pct <= 300)) pct = 100;
-  function fsize() { return 12 * pct / 100; }
+  if (!(pct >= 50 && pct <= 300)) pct = 100;
+  function fsize() { return 11.5 * pct / 100; }
   function setPct(n) {
-    pct = Math.max(40, Math.min(300, n || 100));
+    pct = Math.max(50, Math.min(300, n || 100));
     document.cookie = "fontPct=" + pct + "; path=/; max-age=31536000";
     var fp = document.getElementById("fontpct");
     if (fp && fp.value !== String(pct)) fp.value = String(pct);
