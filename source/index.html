@@ -41,6 +41,7 @@
     text-align: right; padding: 0;
   }
   #fontpct:focus { outline: none; border-color: #66D9EF; color: #66D9EF; }
+  .fontctl { color: #D4D4D4; }
   .crumb { color: #6E6E6E; }
   .monaco-editor .inputarea { font-size: 16px !important; }
   .right { display: flex; align-items: baseline; gap: 0.9em; margin-left: auto; }
@@ -185,10 +186,10 @@ require(["vs/editor/editor.main"], function () {
     return m ? parseInt(m[1], 10) : 100;
   }
   var pct = readPct();
-  if (!(pct >= 50 && pct <= 300)) pct = 100;
-  function fsize() { return 11.5 * pct / 100; }
+  if (!(pct >= 40 && pct <= 300)) pct = 100;
+  function fsize() { return 11.75 * pct / 100; }
   function setPct(n) {
-    pct = Math.max(50, Math.min(300, n || 100));
+    pct = Math.max(40, Math.min(300, n || 100));
     document.cookie = "fontPct=" + pct + "; path=/; max-age=31536000";
     var fp = document.getElementById("fontpct");
     if (fp && fp.value !== String(pct)) fp.value = String(pct);
@@ -341,6 +342,26 @@ require(["vs/editor/editor.main"], function () {
       setPct(parseInt(fp.value, 10));
     });
     fp.addEventListener("focus", function () { fp.select(); });
+    // Android unfold bug (vscode#292361, fix PR#332178): one tap = touch
+    // pointerup + Android compatibility mouseup = the duplicate re-folds
+    // instantly ("flashes open then shrinks"). The upstream fix clears the
+    // down-info after toggle; ported here as a same-type debounce on the
+    // fold glyph and the inline ... placeholder (contract-tested).
+    var foldSeen = {};
+    var foldTargets = ".codicon-folding-expanded, .codicon-folding-collapsed, .inline-folded";
+    ["mouseup", "pointerup", "click"].forEach(function (type) {
+      ed.getDomNode().addEventListener(type, function (e) {
+        var t = e.target;
+        if (!t || !t.closest || !t.closest(foldTargets)) return;
+        var now = Date.now();
+        if (foldSeen[type] && now - foldSeen[type] < 400) {
+          e.stopPropagation();
+          e.preventDefault();
+          return;
+        }
+        foldSeen[type] = now;
+      }, true);
+    });
     setPct(pct);
 
   });
