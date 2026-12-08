@@ -35,6 +35,13 @@
 fetch("https://api.github.com/repos/frankgqz/writing/commits?per_page=50")
   .then(function (r) { return r.ok ? r.json() : []; })
   .then(function (commits) {
+    // hide publish-labeled commits with no content note (the daily
+    // fallback like "publish: wellbeing.md (daily)"); keep diff-peek
+    // publishes "(+N -M)" and every real message
+    commits = (commits || []).filter(function (c) {
+      var m = c.commit.message || "";
+      return !(m.indexOf("publish:") === 0 && m.indexOf("(+") === -1);
+    });
     var el = document.getElementById("list");
     if (!commits.length) {
       el.innerHTML = '<div class="empty">no published history yet</div>';
