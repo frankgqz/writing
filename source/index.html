@@ -197,7 +197,7 @@ require(["vs/editor/editor.main"], function () {
   function applyTheme(mode) {
     document.body.classList.toggle("light", mode === "light");
     document.getElementById("themebtn").textContent = mode;
-    if (ed) ed.setTheme(mode === "light" ? "pioka-light" : "pioka");
+    if (ed) monaco.editor.setTheme(mode === "light" ? "pioka-light" : "pioka");
     document.cookie = "***" + mode + "; path=/; max-age=31536000";
   }
 
@@ -307,7 +307,7 @@ require(["vs/editor/editor.main"], function () {
       contextmenu: true,
       showFoldingControls: "always",
     });
-    applyTheme(readTheme());
+    try { applyTheme(readTheme()); } catch (e) {}
     function download(name, blob) {
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
