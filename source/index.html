@@ -15,16 +15,17 @@
     color-scheme: dark;
     --bg: #1E1E1E; --panel: #252526; --line: #2C2C2C; --edge: #444;
     --text: #BFBFBF; --dim: #6E6E6E;
-    --heading: #91CF17; --accent: #5CD6C2;
+    --heading: #91CF17; --accent: #5CD6C2; --link: #66AACC;
   }
   body.light {
     color-scheme: light;
     --bg: #F5F1E0; --panel: #FAF7EC; --line: #D9D3C0; --edge: #B9B3A0;
     --text: #575757; --dim: #9A9A9A;
-    --heading: #416100; --accent: #0B6052;
+    --heading: #416100; --accent: #0B6052; --link: #246B8F;
   }
   html, body { height: 100%; height: 100dvh; margin: 0; background: var(--bg); }
   body { display: flex; flex-direction: column; font-family: Consolas, "SF Mono", Menlo, monospace; }
+  .pioka-link-resolved { color: var(--link) !important; }
   header {
     display: flex; align-items: baseline; gap: 0.9em; white-space: nowrap;
     padding: 10px 18px; border-bottom: 1px solid var(--line);
@@ -111,7 +112,7 @@ require(["vs/editor/editor.main"], function () {
         [/\*\*([^*]|\*(?!\*))+\*\*/, "md.strong"],
         [/\*[^*\n]+\*/, "md.emphasis"],
         [/`[^`\n]+`/, "md.code"],
-        [/\[[^\]\n]*\]/, "md.link.label"],
+        [/\[([^\]\n]*)\]/, ["md.link.bracket", "md.link.label", "md.link.bracket"]],
         [/\([^)\n]*\)/, "md.link.url"],
         [/\|/, "md.table.mark"],
         [/./, "md.content"]
@@ -125,7 +126,7 @@ require(["vs/editor/editor.main"], function () {
         [/\*\*([^*]|\*(?!\*))+\*\*/, "md.strong"],
         [/\*[^*\n]+\*/, "md.emphasis"],
         [/`[^`\n]+`/, "md.code"],
-        [/\[[^\]\n]*\]/, "md.link.label"],
+        [/\[([^\]\n]*)\]/, ["md.link.bracket", "md.link.label", "md.link.bracket"]],
         [/\([^)\n]*\)/, "md.link.url"],
         [/./, "md.bullet.flow"]
       ],
@@ -163,7 +164,8 @@ require(["vs/editor/editor.main"], function () {
       { token: "md.emphasis",    foreground: p.bold },
       { token: "md.code",        foreground: p.reference },
       { token: "md.code.mark",   foreground: p.reference },
-      { token: "md.link.label",  foreground: p.link },
+      { token: "md.link.label",  foreground: p.dash },
+      { token: "md.link.bracket", foreground: p.text },
       { token: "md.link.url",    foreground: p.text, underline: true },
       { token: "md.content",     foreground: p.text }
     ];
@@ -224,6 +226,166 @@ require(["vs/editor/editor.main"], function () {
         if (n > top.start) ranges.push({ start: top.start, end: n });
       }
       return ranges;
+    }
+  });
+  // —— the link brain (pioka.marks, ported): Monarch paints dead labels
+  // yellow; this pass repaints RESOLVED ones blue (var --link). Resolution
+  // follows the marked truth: a def needs a destination and can't interrupt
+  // a paragraph; [text](url) inline = linked.
+  var BK = String.fromCharCode(92);
+  function lkNorm(s) {
+    return s.split(" ").filter(Boolean).join(" ").trim().toLowerCase();
+  }
+  function lkCodeMask(text) {
+    var mask = new Uint8Array(text.length);
+    var lines = text.split("\n");
+    var off = 0, inFence = false, fenceChar = "";
+    for (var li = 0; li < lines.length; li++) {
+      var line = lines[li];
+      var t = line.trim();
+      var fenceLine = false;
+      if (t.indexOf("```") === 0 || t.indexOf("~~~") === 0) {
+        fenceLine = true;
+        var ch = t[0];
+        if (!inFence) { inFence = true; fenceChar = ch; }
+        else if (ch === fenceChar) { inFence = false; }
+      }
+      if (inFence || fenceLine) {
+        for (var i = 0; i < line.length; i++) mask[off + i] = 1;
+      } else {
+        var i = 0;
+        while (i < line.length) {
+          if (line[i] === "`") {
+            var j = i;
+            while (j < line.length && line[j] === "`") j++;
+            var run = line.slice(i, j);
+            var close = line.indexOf(run, j);
+            if (close > 0) {
+              for (var k = i; k < close + run.length; k++) mask[off + k] = 1;
+              i = close + run.length;
+              continue;
+            }
+            i = j;
+            continue;
+          }
+          i++;
+        }
+      }
+      off += line.length + 1;
+    }
+    return mask;
+  }
+  // defs: [label]: dest at line start (<=3 spaces), dest required (or <>),
+  // and a def cannot interrupt a paragraph (blank line / def / heading /
+  // hr before it). First definition wins. Value = label-start offset.
+  function lkFindDefs(text, mask) {
+    var defs = new Map();
+    var lines = text.split("\n");
+    var off = 0, prevOk = true;
+    for (var li = 0; li < lines.length; li++) {
+      var line = lines[li];
+      var isDef = false;
+      if (!mask[off] && prevOk) {
+        var k = 0;
+        while (k < 3 && line[k] === " ") k++;
+        if (line[k] === "[") {
+          var close = line.indexOf("]", k + 1);
+          if (close > k + 1 && line[close + 1] === ":") {
+            var rest = line.slice(close + 2);
+            if (rest.trim().length > 0) {
+              isDef = true;
+              var label = lkNorm(line.slice(k + 1, close));
+              if (!defs.has(label)) defs.set(label, off + k + 1);
+            }
+          }
+        }
+      }
+      var t = line.trim();
+      prevOk = t === "" || isDef ||
+        /^[ ]{0,3}(#{1,6}[ ]|(-{3,}|_{3,}|\*{3,})\s*$)/.test(line);
+      off += line.length + 1;
+    }
+    return defs;
+  }
+  // every [label] shape; entries carry the label to LOOK UP: the [ref] of a
+  // full form and its [text] share the ref's fate; [text](url) = inline.
+  function lkFindShapes(text, mask) {
+    var out = [];
+    var i = 0;
+    while (i < text.length) {
+      if (text[i] === "[" && !mask[i] && (i === 0 || text[i - 1] !== BK)) {
+        var close = text.indexOf("]", i + 1);
+        var nb = text.indexOf("[", i + 1);
+        var nested = nb >= 0 && nb < close;
+        if (close > i + 1 && !mask[close] && !nested) {
+          var inner = text.slice(i + 1, close);
+          var after = text[close + 1];
+          if (after === "[") {
+            var close2 = text.indexOf("]", close + 2);
+            var nb2 = text.indexOf("[", close + 2);
+            var nested2 = nb2 >= 0 && nb2 < close2;
+            if (close2 >= close + 2 && !mask[close2] && !nested2) {
+              var ref = text.slice(close + 2, close2);
+              if (ref.length > 0) {
+                out.push({ start: i + 1, end: close, lookup: ref });
+                out.push({ start: close + 2, end: close2, lookup: ref });
+              } else {
+                out.push({ start: i + 1, end: close, lookup: inner });
+              }
+              i = close2 + 1;
+              continue;
+            }
+            i = close + 1;
+            continue;
+          }
+          if (after === "(") {
+            out.push({ start: i + 1, end: close, lookup: null });
+            i = close + 1;
+            continue;
+          }
+          out.push({ start: i + 1, end: close, lookup: inner });
+          i = close + 1;
+          continue;
+        }
+      }
+      i++;
+    }
+    return out;
+  }
+  function lkScan(text) {
+    var mask = lkCodeMask(text);
+    return { defs: lkFindDefs(text, mask), shapes: lkFindShapes(text, mask) };
+  }
+  function lkDefFor(scan, shape) {
+    var d = scan.defs.get(lkNorm(shape.lookup || ""));
+    return d === undefined ? -1 : d;
+  }
+  // paint semantics: inline [text](url) is linked with no def to jump to
+  function lkLinked(scan, shape) {
+    return shape.lookup === null || lkDefFor(scan, shape) >= 0;
+  }
+  function lkShapeAt(scan, off) {
+    for (var i = 0; i < scan.shapes.length; i++) {
+      var s = scan.shapes[i];
+      if (off >= s.start - 1 && off <= s.end + 1) return s;
+    }
+    return null;
+  }
+  // desktop gestures: ctrl+click / F12 jump to the definition row
+  monaco.languages.registerDefinitionProvider("pioka-md", {
+    provideDefinition: function (model, position) {
+      try {
+        var scan = lkScan(model.getValue());
+        var s = lkShapeAt(scan, model.getOffsetAt(position));
+        if (!s) return null;
+        var d = lkDefFor(scan, s);
+        if (d < 0) return null;
+        var pos = model.getPositionAt(d);
+        return [{
+          uri: model.uri,
+          range: new monaco.Range(pos.lineNumber, pos.column, pos.lineNumber, pos.column + 1)
+        }];
+      } catch (e) { return null; }
     }
   });
   var ed = null;
@@ -418,6 +580,54 @@ require(["vs/editor/editor.main"], function () {
         foldSeen[type] = now;
       }, true);
     });
+    // —— the link brain's paint + tap-to-jump (mobile-first: a tap is
+    // down+up at one spot; a drag must never jump)
+    var lkDeco = [], lkTimer = null;
+    function lkRefresh() {
+      if (!ed) return;
+      var model = ed.getModel();
+      var scan = lkScan(model.getValue());
+      var decos = [];
+      for (var i = 0; i < scan.shapes.length; i++) {
+        var s = scan.shapes[i];
+        if (lkLinked(scan, s)) {
+          var a = model.getPositionAt(s.start), b = model.getPositionAt(s.end);
+          decos.push({
+            range: new monaco.Range(a.lineNumber, a.column, b.lineNumber, b.column),
+            options: { inlineClassName: "pioka-link-resolved" }
+          });
+        }
+      }
+      lkDeco = ed.deltaDecorations(lkDeco, decos);
+    }
+    function lkSchedule() {
+      if (lkTimer) clearTimeout(lkTimer);
+      lkTimer = setTimeout(lkRefresh, 200);
+    }
+    ed.onDidChangeModelContent(lkSchedule);
+    var lkDown = null;
+    ed.onMouseDown(function (e) {
+      lkDown = e.target.position
+        ? { line: e.target.position.lineNumber, col: e.target.position.column }
+        : null;
+    });
+    ed.onMouseUp(function (e) {
+      var d = lkDown; lkDown = null;
+      if (!d || !e.target.position) return;
+      if (e.target.position.lineNumber !== d.line ||
+          e.target.position.column !== d.col) return;
+      if (!ed.getSelection().isEmpty()) return;
+      var model = ed.getModel();
+      var scan = lkScan(model.getValue());
+      var s = lkShapeAt(scan, model.getOffsetAt(e.target.position));
+      if (!s) return;
+      var target = lkDefFor(scan, s);
+      if (target < 0) return;
+      var pos = model.getPositionAt(target);
+      ed.revealLineInCenter(pos.lineNumber);
+      ed.setPosition(pos);
+    });
+    lkRefresh();
     setPct(pct);
 
   });
