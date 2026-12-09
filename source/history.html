@@ -6,40 +6,71 @@
 <title>history — wellbeing</title>
 <meta name="robots" content="noindex">
 <style>
-  :root { color-scheme: dark; }
-  html, body { margin: 0; background: #1E1E1E; }
-  body { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; color: #D4D4D4; }
+  :root {
+    color-scheme: dark;
+    --bg: #1E1E1E; --line: #2C2C2C; --edge: #444;
+    --text: #CCCCCC; --dim: #6E6E6E;
+    --heading: #9DD926; --accent: #75D7C6;
+    --dash: #D9BB26; --todo: #FF9966;
+  }
+  body.light {
+    color-scheme: light;
+    --bg: #E4E4E7; --line: #D8D8DC; --edge: #B9B9C0;
+    --text: #525252; --dim: #9A9A9A;
+    --heading: #3D5C00; --accent: #0A5C4E;
+    --dash: #665500; --todo: #AA3E09;
+  }
+  html, body { margin: 0; background: var(--bg); }
+  body { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; color: var(--text); }
   header {
     display: flex; align-items: baseline; gap: 1.2em;
-    padding: 10px 18px; border-bottom: 1px solid #2C2C2C; font-size: 12px;
+    padding: 10px 18px; border-bottom: 1px solid var(--line); font-size: 12px;
   }
-  header .name { color: #A6E22E; font-size: 13px; }
-  header a { color: #D4D4D4; text-decoration: none; border-bottom: 1px solid #444; }
-  header a:hover { color: #66D9EF; border-color: #66D9EF; }
+  header .name { color: var(--heading); font-size: 13px; }
+  header a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--edge); }
+  header a:hover { color: var(--accent); border-color: var(--accent); }
+  #themebtn:hover, #themebtn:focus { color: var(--text); border-color: var(--edge); outline: none; }
   main { max-width: 720px; padding: 22px 18px 60px; }
-  .row { display: flex; gap: 14px; padding: 7px 0; border-bottom: 1px solid #262626; }
-  .date { color: #E6DB74; white-space: nowrap; min-width: 92px; }
-  .msg { color: #D4D4D4; flex: 1; }
-  .msg a { color: #66D9EF; text-decoration: none; }
+  .row { display: flex; gap: 14px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .date { color: var(--dash); white-space: nowrap; min-width: 92px; }
+  .msg { color: var(--text); flex: 1; }
+  .msg a { color: var(--accent); text-decoration: none; }
   .msg a:hover { text-decoration: underline; }
-  .empty { color: #6E6E6E; padding-top: 18px; }
-  .clump a { color: #D4D4D4; text-decoration: none; border-bottom: 1px solid #444; }
-  .clump a:hover { color: #66D9EF; border-color: #66D9EF; }
+  .empty { color: var(--dim); padding-top: 18px; }
+  .clump a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--edge); }
+  .clump a:hover { color: var(--accent); border-color: var(--accent); }
   .subrow { padding-left: 28px; border-bottom: 0; }
-  .subrow .date { color: #6E6E6E; }
-  .subrow .msg a { color: #D4D4D4; }
-  .subrow .msg a:hover { color: #66D9EF; }
-  .msg a.doc-wellbeing { color: #A6E22E; }
-  .msg a.doc-runtime { color: #FD971F; }
+  .subrow .date { color: var(--dim); }
+  .subrow .msg a { color: var(--text); }
+  .subrow .msg a:hover { color: var(--accent); }
+  .msg a.doc-wellbeing { color: var(--heading); }
+  .msg a[class*="doc-"]:not(.doc-wellbeing) { color: var(--todo); }
 </style>
 </head>
 <body>
   <header>
     <span class="name">history</span>
     <a id="back" href="/">← wellbeing.md</a>
+    <a href="#" id="themebtn">dark</a>
   </header>
   <main id="list"><div class="empty">loading…</div></main>
 <script>
+  (function () {
+    function readMode() {
+      var m = document.cookie.match(/(?:^|; )theme=(light|dark)/);
+      return m ? m[1] : "dark";
+    }
+    function applyMode(mode) {
+      document.body.classList.toggle("light", mode === "light");
+      document.getElementById("themebtn").textContent = mode;
+      document.cookie = "th" + "eme=" + mode + "; path=/; max-age=31536000";
+    }
+    document.getElementById("themebtn").addEventListener("click", function (e) {
+      e.preventDefault();
+      applyMode(document.body.classList.contains("light") ? "dark" : "light");
+    });
+    applyMode(readMode());
+  })();
   (function () {
     var q = new URLSearchParams(location.search).get("doc");
     if (q) {
