@@ -19,9 +19,9 @@
   }
   body.light {
     color-scheme: light;
-    --bg: #E4E4E7; --panel: #F5F5F8; --line: #D8D8DC; --edge: #B9B9C0;
-    --text: #525252; --dim: #9A9A9A;
-    --heading: #3D5C00; --accent: #0A5C4E;
+    --bg: #F5F1E0; --panel: #FAF7EC; --line: #D9D3C0; --edge: #B9B3A0;
+    --text: #575757; --dim: #9A9A9A;
+    --heading: #416100; --accent: #0B6052;
   }
   html, body { height: 100%; height: 100dvh; margin: 0; background: var(--bg); }
   body { display: flex; flex-direction: column; font-family: Consolas, "SF Mono", Menlo, monospace; }
@@ -145,8 +145,8 @@ require(["vs/editor/editor.main"], function () {
       reference: "DF9FAA", question: "B6A3DC", link: "82B2C9", text: "CCCCCC"
     },
     light: {
-      heading: "3D5C00", todo: "AA3E09", dash: "665500", bold: "0A5C4E",
-      reference: "AC394D", question: "734BC3", link: "246B8F", text: "525252"
+      heading: "416100", todo: "AA3E09", dash: "6B5900", bold: "0B6052",
+      reference: "AC394D", question: "734BC3", link: "246B8F", text: "575757"
     }
   };
   function piokaRules(p) {
@@ -170,7 +170,7 @@ require(["vs/editor/editor.main"], function () {
   }
   function piokaColors(p, isLight) {
     return {
-      "editor.background": "#" + (isLight ? "E4E4E7" : "1E1E1E"),
+      "editor.background": "#" + (isLight ? "F5F1E0" : "1E1E1E"),
       "editor.foreground": "#" + p.text,
       "editorLineNumber.foreground": isLight ? "#9A9A9A" : "#6E6E6E",
       "editorLineNumber.activeForeground": "#" + p.heading,
