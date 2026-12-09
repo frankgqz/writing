@@ -68,7 +68,7 @@
  yes or no to things without attacking/resisting/posturing/collapsing
 ## *energy*
  vibrant
- see below energy section
+[link]
 ## *mind*
  flexible and agile mind
  reduction in good bad thinking - i am very good → others are very bad. good people can get more sick - as basically they are hating on half the world.
@@ -98,6 +98,7 @@
 
 
 # *energy*
+[link]:[]
 ## *confusion* 
  what is meant by the word energy?
  "you have good energy" "she stole my energy" "he has an intense energy" "they are so energetic" "I love your energy" "after releasing energy, I have way more energy"
