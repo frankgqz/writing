@@ -11,24 +11,35 @@
 <meta property="og:url" content="https://writing.gqz.app/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231E1E1E'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='20' fill='%23A6E22E' text-anchor='middle'%3Ew%3C/text%3E%3C/svg%3E">
 <style>
-  :root { color-scheme: dark; }
-  html, body { height: 100%; height: 100dvh; margin: 0; background: #1E1E1E; }
+  :root {
+    color-scheme: dark;
+    --bg: #1E1E1E; --panel: #252526; --line: #2C2C2C; --edge: #444;
+    --text: #CCCCCC; --dim: #6E6E6E;
+    --heading: #93D411; --accent: #75D7C6;
+  }
+  body.light {
+    color-scheme: light;
+    --bg: #ECECF0; --panel: #F5F5F8; --line: #D8D8DC; --edge: #B9B9C0;
+    --text: #3F3F3F; --dim: #9A9A9A;
+    --heading: #364D06; --accent: #174E45;
+  }
+  html, body { height: 100%; height: 100dvh; margin: 0; background: var(--bg); }
   body { display: flex; flex-direction: column; font-family: Consolas, "SF Mono", Menlo, monospace; }
   header {
     display: flex; align-items: baseline; gap: 0.9em; white-space: nowrap;
-    padding: 10px 18px; border-bottom: 1px solid #2C2C2C;
+    padding: 10px 18px; border-bottom: 1px solid var(--line);
     font-size: 12px; letter-spacing: 0.04em;
   }
-  header .name { color: #A6E22E; font-size: 13px; }
-  header .updated { color: #6E6E6E; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  header a { color: #D4D4D4; text-decoration: none; border-bottom: 1px solid #444; }
-  header a:hover { color: #66D9EF; border-color: #66D9EF; }
+  header .name { color: var(--heading); font-size: 13px; }
+  header .updated { color: var(--dim); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  header a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--edge); }
+  header a:hover { color: var(--accent); border-color: var(--accent); }
   header .spacer { flex: 1; }
   .menu-wrap { position: relative; display: inline-block; }
   #savemenu, #docmenu {
     position: absolute; top: 100%; margin-top: 8px;
     display: flex; flex-direction: column; gap: 3px;
-    background: #252526; border: 1px solid #2C2C2C; padding: 7px 12px;
+    background: var(--panel); border: 1px solid var(--line); padding: 7px 12px;
     z-index: 10;
   }
   #savemenu { right: 0; }
@@ -36,14 +47,14 @@
   #savemenu[hidden], #docmenu[hidden] { display: none; }
   #savemenu a, #docmenu a { border: 0; padding: 2px 0; }
   #fontpct {
-    width: 3ch; background: transparent; color: #D4D4D4;
+    width: 3ch; background: transparent; color: var(--text);
     border: 0; font: inherit;
     text-align: right; padding: 0;
   }
-  #fontpct:focus { outline: none; color: #66D9EF; }
-  .fontctl { display: inline-block; color: #D4D4D4; border-bottom: 1px solid #444; padding-bottom: 1px; }
-  .fontctl:focus-within { border-color: #66D9EF; }
-  .crumb { color: #6E6E6E; }
+  #fontpct:focus { outline: none; color: var(--accent); }
+  .fontctl { display: inline-block; color: var(--text); border-bottom: 1px solid var(--edge); padding-bottom: 1px; }
+  .fontctl:focus-within { border-color: var(--accent); }
+  .crumb { color: var(--dim); }
   .monaco-editor .inputarea { font-size: 16px !important; }
   .right { display: flex; align-items: baseline; gap: 0.9em; margin-left: auto; }
   #editor { flex: 1; min-height: 0; }
@@ -67,6 +78,7 @@
         </span>
       </span>
       <a href="/history" id="histlink">history</a>
+      <a href="#" id="themebtn">dark</a>
     </span>
   </header>
   <div id="editor"></div>
@@ -88,6 +100,7 @@ require(["vs/editor/editor.main"], function () {
     tokenizer: {
       root: [
         [/^\s{0,3}#{1,6}\s.*$/, "md.heading"],
+        [/^[ ]{0,3}[?][ ].*$/, "md.question"],
         [/^(\s*>\s?)(.*)$/, ["md.quote.mark", "md.quote"]],
         [/^\s*(```|~~~).*$/, "md.code.mark", "@codeblock"],
         [/^(\s*)(---+|___+|\*\*\*+)\s*$/, ["md.content", "md.hr"]],
@@ -122,40 +135,71 @@ require(["vs/editor/editor.main"], function () {
     }
   });
 
-  // —— the pioka palette (Monokai Dark, verified against the reference)
-  monaco.editor.defineTheme("pioka", {
-    base: "vs-dark",
-    inherit: false,
-    rules: [
-      { token: "md.heading",     foreground: "A6E22E" },
-      { token: "md.quote.mark",  foreground: "F92672" },
-      { token: "md.quote",       foreground: "F92672" },
-      { token: "md.bullet.mark", foreground: "E6DB74" },
-      { token: "md.bullet.flow", foreground: "E6DB74" },
-      { token: "md.hr",          foreground: "E6DB74" },
-      { token: "md.table.mark",  foreground: "E6DB74" },
-      { token: "md.strong",      foreground: "66D9EF" },
-      { token: "md.emphasis",    foreground: "66D9EF" },
-      { token: "md.code",        foreground: "FD971F" },
-      { token: "md.code.mark",   foreground: "FD971F" },
-      { token: "md.link.label",  foreground: "E6DB74" },
-      { token: "md.link.url",    foreground: "D4D4D4", underline: true },
-      { token: "md.content",     foreground: "D4D4D4" }
-    ],
-    colors: {
-      "editor.background": "#1E1E1E",
-      "editor.foreground": "#D4D4D4",
-      "editorLineNumber.foreground": "#6E6E6E",
-      "editorLineNumber.activeForeground": "#A6E22E",
-      "editorCursor.foreground": "#A6E22E",
-      "editor.selectionBackground": "#44475A",
-      "editor.lineHighlightBackground": "#252526",
-      "editorIndentGuide.background1": "#2C2C2C",
-      "editorWidget.background": "#252526",
-      "scrollbarSlider.background": "#3A3A3A80",
-      "scrollbarSlider.hoverBackground": "#4A4A4AA0"
+  // —— the pioka palette: dark = the ten-construct set; light = the same
+  // hues with L solved for the ladder (text 9:1 / bold-heading-dash 8:1 /
+  // accents 6:1 / comment 4:1 against #ECECF0)
+  var PAL = {
+    dark: {
+      heading: "93D411", todo: "FF9966", dash: "D9BB26", bold: "75D7C6",
+      reference: "DF9FAA", question: "B6A3DC", link: "82B2C9", text: "CCCCCC"
+    },
+    light: {
+      heading: "364D06", todo: "9E3500", dash: "51460E", bold: "174E45",
+      reference: "9B3345", question: "6742AF", link: "325E74", text: "3F3F3F"
     }
+  };
+  function piokaRules(p) {
+    return [
+      { token: "md.heading",     foreground: p.heading },
+      { token: "md.question",    foreground: p.question },
+      { token: "md.quote.mark",  foreground: p.todo },
+      { token: "md.quote",       foreground: p.todo },
+      { token: "md.bullet.mark", foreground: p.dash },
+      { token: "md.bullet.flow", foreground: p.dash },
+      { token: "md.hr",          foreground: p.dash },
+      { token: "md.table.mark",  foreground: p.dash },
+      { token: "md.strong",      foreground: p.bold },
+      { token: "md.emphasis",    foreground: p.bold },
+      { token: "md.code",        foreground: p.reference },
+      { token: "md.code.mark",   foreground: p.reference },
+      { token: "md.link.label",  foreground: p.link },
+      { token: "md.link.url",    foreground: p.text, underline: true },
+      { token: "md.content",     foreground: p.text }
+    ];
+  }
+  function piokaColors(p, isLight) {
+    return {
+      "editor.background": "#" + (isLight ? "ECECF0" : "1E1E1E"),
+      "editor.foreground": "#" + p.text,
+      "editorLineNumber.foreground": isLight ? "#9A9A9A" : "#6E6E6E",
+      "editorLineNumber.activeForeground": "#" + p.heading,
+      "editorCursor.foreground": "#" + p.heading,
+      "editor.selectionBackground": isLight ? "#D6D6E0" : "#44475A",
+      "editor.lineHighlightBackground": isLight ? "#E4E4EA" : "#252526",
+      "editorIndentGuide.background1": isLight ? "#D8D8DC" : "#2C2C2C",
+      "editorWidget.background": isLight ? "#F5F5F8" : "#252526",
+      "scrollbarSlider.background": isLight ? "#B4B4B480" : "#3A3A3A80",
+      "scrollbarSlider.hoverBackground": isLight ? "#A4A4A4A0" : "#4A4A4AA0"
+    };
+  }
+  monaco.editor.defineTheme("pioka", {
+    base: "vs-dark", inherit: false,
+    rules: piokaRules(PAL.dark), colors: piokaColors(PAL.dark, false)
   });
+  monaco.editor.defineTheme("pioka-light", {
+    base: "vs", inherit: false,
+    rules: piokaRules(PAL.light), colors: piokaColors(PAL.light, true)
+  });
+  function readTheme() {
+    var m = document.cookie.match(/(?:^|; )theme=(light|dark)/);
+    return m ? m[1] : "dark";
+  }
+  function applyTheme(mode) {
+    document.body.classList.toggle("light", mode === "light");
+    document.getElementById("themebtn").textContent = mode;
+    if (ed) ed.setTheme(mode === "light" ? "pioka-light" : "pioka");
+    document.cookie = "***" + mode + "; path=/; max-age=31536000";
+  }
 
   // heading-based folding (VS Code parity) - the old indentation
   // fallback put arrows on dashes/quotes and folded the wrong span;
@@ -263,6 +307,7 @@ require(["vs/editor/editor.main"], function () {
       contextmenu: true,
       showFoldingControls: "always",
     });
+    applyTheme(readTheme());
     function download(name, blob) {
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -344,6 +389,10 @@ require(["vs/editor/editor.main"], function () {
       setPct(parseInt(fp.value, 10));
     });
     fp.addEventListener("focus", function () { fp.select(); });
+    document.getElementById("themebtn").addEventListener("click", function (e) {
+      e.preventDefault();
+      applyTheme(document.body.classList.contains("light") ? "dark" : "light");
+    });
     // Android unfold bug (vscode#292361, fix PR#332178): one tap = touch
     // pointerup + Android compatibility mouseup = the duplicate re-folds
     // instantly ("flashes open then shrinks"). The upstream fix clears the
