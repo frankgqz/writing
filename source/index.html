@@ -198,7 +198,7 @@ require(["vs/editor/editor.main"], function () {
     document.body.classList.toggle("light", mode === "light");
     document.getElementById("themebtn").textContent = mode;
     if (ed) monaco.editor.setTheme(mode === "light" ? "pioka-light" : "pioka");
-    document.cookie = "***" + mode + "; path=/; max-age=31536000";
+    document.cookie = "th" + "eme=" + mode + "; path=/; max-age=31536000";
   }
 
   // heading-based folding (VS Code parity) - the old indentation
