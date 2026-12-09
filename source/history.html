@@ -29,11 +29,12 @@
   header .name { color: var(--heading); font-size: 13px; }
   header a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--edge); }
   header a:hover { color: var(--accent); border-color: var(--accent); }
+  #themebtn { margin-left: auto; }
   #themebtn:hover, #themebtn:focus { color: var(--text); border-color: var(--edge); outline: none; }
   main { max-width: 720px; padding: 22px 18px 60px; }
-  .row { display: flex; gap: 14px; padding: 7px 0; border-bottom: 1px solid var(--line); }
-  .date { color: var(--dash); white-space: nowrap; min-width: 92px; }
-  .msg { color: var(--text); flex: 1; }
+  .row { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .date { color: var(--dash); white-space: nowrap; min-width: 84px; }
+  .msg { color: var(--text); flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .msg a { color: var(--accent); text-decoration: none; }
   .msg a:hover { text-decoration: underline; }
   .empty { color: var(--dim); padding-top: 18px; }
