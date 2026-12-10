@@ -334,11 +334,14 @@ require(["vs/editor/editor.main"], function () {
         if (!live) fam = "dash";
       }
       decos.push({
-        range: new monaco.Range(li + 1, 1, li + 1, 1),
+        range: new monaco.Range(li + 1, 1, li + 1, model.getLineLength(li + 1) + 1),
         options: { linesDecorationsClassName: "pioka-dot pioka-dot-" + fam }
       });
     }
     fmDeco = ed.deltaDecorations(fmDeco, decos);
+    // the margin layer renders lazily — without this nudge the dots
+    // stay invisible (and zero-width ranges crash the whole view)
+    ed.layout();
   }
   function fmSchedule() {
     if (fmTimer) clearTimeout(fmTimer);
