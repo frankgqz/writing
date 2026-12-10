@@ -408,13 +408,17 @@ require(["vs/editor/editor.main"], function () {
       var a = ed.getAction(act);
       if (a) a.run();
       if (!fmFilter) {
-        // unfoldAll skips regions starting at line 1 — release it too,
-        // without leaving the cursor behind
+        // unfoldAll skips regions starting at line 1 — release it too.
+        // the unfold action reads the cursor ASYNC, so the restore must
+        // wait for it to land
         var p = ed.getPosition();
         ed.setPosition({ lineNumber: 1, column: 1 });
         var u = ed.getAction("editor.unfold");
         if (u) u.run();
-        if (p) ed.setPosition(p);
+        setTimeout(function () {
+          if (p) ed.setPosition(p);
+          ed.layout();
+        }, 60);
       }
       ed.layout();
     }
