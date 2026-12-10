@@ -16,12 +16,14 @@
     --bg: #1E1E1E; --panel: #252526; --line: #2C2C2C; --edge: #444;
     --text: #BFBFBF; --dim: #6E6E6E;
     --heading: #91CF17; --accent: #5CD6C2; --link: #66AACC;
+    --dash: #DAB80B; --todo: #F68B55; --ref: #D1949E; --quest: #B093EC;
   }
   body.light {
     color-scheme: light;
     --bg: #F5F1E0; --panel: #FAF7EC; --line: #D9D3C0; --edge: #B9B3A0;
     --text: #575757; --dim: #9A9A9A;
     --heading: #416100; --accent: #0B6052; --link: #246B8F;
+    --dash: #6B5900; --todo: #A54312; --ref: #924F5A; --quest: #7150B4;
   }
   html, body { height: 100%; height: 100dvh; margin: 0; background: var(--bg); }
   body { display: flex; flex-direction: column; font-family: Consolas, "SF Mono", Menlo, monospace; }
@@ -69,6 +71,18 @@
   body.reading .monaco-editor .view-lines {
     user-select: text !important; -webkit-user-select: text !important;
   }
+  /* glyph filter dots — the git change-bar lane (line-decorations strip) */
+  .pioka-dot {
+    background-repeat: no-repeat; background-position: center;
+    background-size: 7px 7px;
+  }
+  .pioka-dot-heading   { background-image: radial-gradient(circle, var(--heading) 42%, transparent 44%); }
+  .pioka-dot-todo      { background-image: radial-gradient(circle, var(--todo) 42%, transparent 44%); }
+  .pioka-dot-dash      { background-image: radial-gradient(circle, var(--dash) 42%, transparent 44%); }
+  .pioka-dot-bold      { background-image: radial-gradient(circle, var(--accent) 42%, transparent 44%); }
+  .pioka-dot-reference { background-image: radial-gradient(circle, var(--ref) 42%, transparent 44%); }
+  .pioka-dot-question  { background-image: radial-gradient(circle, var(--quest) 42%, transparent 44%); }
+  .pioka-dot-link      { background-image: radial-gradient(circle, var(--link) 42%, transparent 44%); }
   .monaco-editor .inputarea { font-size: 16px !important; }
   .right { display: flex; align-items: baseline; gap: 0.9em; margin-left: auto; }
   #editor { flex: 1; min-height: 0; }
@@ -242,26 +256,150 @@ require(["vs/editor/editor.main"], function () {
   // fallback put arrows on dashes/quotes and folded the wrong span;
   // now the arrow lives on every heading and ends at the next heading
   // of same-or-higher level
-  monaco.languages.registerFoldingRangeProvider("pioka-md", {
-    provideFoldingRanges: function (model) {
-      var ranges = [], stack = [], n = model.getLineCount();
-      for (var i = 1; i <= n; i++) {
-        var h = /^[ ]{0,3}(#{1,6})[ ]/.exec(model.getLineContent(i));
-        if (!h) continue;
-        var level = h[1].length;
-        while (stack.length && stack[stack.length - 1].level >= level) {
-          var top = stack.pop();
-          if (i - 1 > top.start) ranges.push({ start: top.start, end: i - 1 });
+  // —— the glyph filter: one dot per marked line (the first mark's
+  // color) in the git change-bar lane; clicking a dot filters to lines
+  // carrying that line's FULL mark set (contains-all, supersets match);
+  // while filtered, any dot click exits. Headings survive as anchors.
+  var FM_FAM = [
+    ["md.heading", "heading"], ["md.question", "question"],
+    ["md.quote.mark", "todo"], ["md.quote", "todo"],
+    ["md.bullet.mark", "dash"], ["md.bullet.flow", "dash"],
+    ["md.hr", "dash"], ["md.table.mark", "dash"],
+    ["md.strong", "bold"], ["md.emphasis", "bold"],
+    ["md.code.mark", "reference"], ["md.code", "reference"],
+    ["md.link.label", "link"]
+  ];
+  function fmFamOf(type) {
+    for (var i = 0; i < FM_FAM.length; i++) {
+      if (type.indexOf(FM_FAM[i][0]) === 0) return FM_FAM[i][1];
+    }
+    return null;
+  }
+  function fmScanLines(text) {
+    var toks = monaco.editor.tokenize(text, "pioka-md");
+    var lines = [];
+    for (var li = 0; li < toks.length; li++) {
+      var fams = [], first = null;
+      for (var ti = 0; ti < toks[li].length; ti++) {
+        var fam = fmFamOf(toks[li][ti].type);
+        if (!fam) continue;
+        if (fams.indexOf(fam) < 0) fams.push(fam);
+        if (first === null) first = fam;
+      }
+      lines.push({ fams: fams, first: first });
+    }
+    return lines;
+  }
+  function fmFamAt(text, lineNo, column) {
+    var toks = monaco.editor.tokenize(text, "pioka-md");
+    var t = toks[lineNo - 1] || [];
+    for (var i = 0; i < t.length; i++) {
+      var start = t[i].offset + 1;
+      var end = (i + 1 < t.length ? t[i + 1].offset : 1000000) + 1;
+      if (column >= start && column < end) return fmFamOf(t[i].type);
+    }
+    return null;
+  }
+  function fmContainsAll(fams, query) {
+    for (var i = 0; i < query.length; i++) {
+      if (fams.indexOf(query[i]) < 0) return false;
+    }
+    return true;
+  }
+  var fmFilter = null;
+  var fmDeco = [], fmTimer = null, fmFoldReg = null;
+  function fmIsHeading(text, li) {
+    return /^[ ]{0,3}(#{1,6})[ ]/.test(text.split("\n")[li] || "");
+  }
+  function fmRefreshDots() {
+    if (!ed) return;
+    var model = ed.getModel();
+    var text = model.getValue();
+    var lines = fmScanLines(text);
+    var scan = lkScan(text);
+    var decos = [];
+    for (var li = 0; li < lines.length; li++) {
+      var L = lines[li];
+      if (!L.first || fmIsHeading(text, li)) continue; // D1: headings keep the arrow
+      var fam = L.first;
+      if (fam === "link") {
+        // dead links paint yellow — the dot matches the paint
+        var s0 = model.getOffsetAt({ lineNumber: li + 1, column: 1 });
+        var s1 = s0 + model.getLineLength(li + 1);
+        var live = false;
+        for (var si = 0; si < scan.shapes.length; si++) {
+          var s = scan.shapes[si];
+          if (s.start >= s0 && s.end <= s1 && lkLinked(scan, s)) { live = true; break; }
         }
-        stack.push({ level: level, start: i });
+        if (!live) fam = "dash";
       }
-      while (stack.length) {
+      decos.push({
+        range: new monaco.Range(li + 1, 1, li + 1, 1),
+        options: { linesDecorationsClassName: "pioka-dot pioka-dot-" + fam }
+      });
+    }
+    fmDeco = ed.deltaDecorations(fmDeco, decos);
+  }
+  function fmSchedule() {
+    if (fmTimer) clearTimeout(fmTimer);
+    fmTimer = setTimeout(fmRefreshDots, 200);
+  }
+  function fmHeadingRanges(model) {
+    var ranges = [], stack = [], n = model.getLineCount();
+    for (var i = 1; i <= n; i++) {
+      var h = /^[ ]{0,3}(#{1,6})[ ]/.exec(model.getLineContent(i));
+      if (!h) continue;
+      var level = h[1].length;
+      while (stack.length && stack[stack.length - 1].level >= level) {
         var top = stack.pop();
-        if (n > top.start) ranges.push({ start: top.start, end: n });
+        if (i - 1 > top.start) ranges.push({ start: top.start, end: i - 1 });
       }
-      return ranges;
+      stack.push({ level: level, start: i });
+    }
+    while (stack.length) {
+      var top = stack.pop();
+      if (n > top.start) ranges.push({ start: top.start, end: n });
+    }
+    return ranges;
+  }
+  function fmFilterRanges(model) {
+    var text = model.getValue();
+    var lines = fmScanLines(text);
+    var n = model.getLineCount();
+    var ranges = [], run = null;
+    for (var i = 1; i <= n; i++) {
+      var L = lines[i - 1] || { fams: [] };
+      var alive = fmIsHeading(text, i - 1) || fmContainsAll(L.fams, fmFilter);
+      if (!alive && run === null) run = i;
+      if (alive && run !== null) {
+        ranges.push({ start: run, end: i - 1 });
+        run = null;
+      }
+    }
+    if (run !== null) ranges.push({ start: run, end: n });
+    return ranges;
+  }
+  fmFoldReg = monaco.languages.registerFoldingRangeProvider("pioka-md", {
+    provideFoldingRanges: function (model) {
+      return fmFilter ? fmFilterRanges(model) : fmHeadingRanges(model);
     }
   });
+  function fmRefold() {
+    if (fmFoldReg) fmFoldReg.dispose();
+    fmFoldReg = monaco.languages.registerFoldingRangeProvider("pioka-md", {
+      provideFoldingRanges: function (model) {
+        return fmFilter ? fmFilterRanges(model) : fmHeadingRanges(model);
+      }
+    });
+    setTimeout(function () {
+      var a = ed.getAction(fmFilter ? "editor.foldAll" : "editor.unfoldAll");
+      if (a) a.run();
+    }, 60);
+  }
+  function fmApplyFilter(fams) {
+    fmFilter = fams && fams.length ? fams : null;
+    fmRefold();
+  }
   // —— the link brain (pioka.marks, ported): Monarch paints dead labels
   // yellow; this pass repaints RESOLVED ones blue (var --link). Resolution
   // follows the marked truth: a def needs a destination and can't interrupt
@@ -503,6 +641,7 @@ require(["vs/editor/editor.main"], function () {
       scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
       contextmenu: true,
       showFoldingControls: "always",
+      lineDecorationsWidth: 12,
     });
     try { applyTheme(readTheme()); } catch (e) {}
     function download(name, blob) {
@@ -703,6 +842,8 @@ require(["vs/editor/editor.main"], function () {
     }
     ed.onMouseUp(function (e) {
       var d = lkDown; lkDown = null;
+      if (e.target.element && e.target.element.closest &&
+          e.target.element.closest('[class*="pioka-dot-"]')) return;
       if (!d || !e.target.position) return;
       if (e.target.position.lineNumber !== d.line ||
           e.target.position.column !== d.col) return;
@@ -735,6 +876,32 @@ require(["vs/editor/editor.main"], function () {
       }, 60);
     }, { passive: true });
     lkRefresh();
+    // —— glyph filter wiring: dots refresh with the content; clicks route
+    // dot -> filter by the line's mark set (exit when filtered), and in
+    // reading mode a tap on a colored mark does the same (the universal
+    // lane — link labels jump instead, they own their tap)
+    ed.onDidChangeModelContent(function () { fmSchedule(); });
+    ed.getDomNode().addEventListener("click", function (e) {
+      try {
+        var t = e.target;
+        var onDot = !!(t.closest && t.closest('[class*="pioka-dot-"]'));
+        var reading = document.body.classList.contains("reading");
+        if (!onDot && !reading) return;
+        var hit = ed.getTargetAtClientPoint(e.clientX, e.clientY);
+        if (!hit || !hit.position) return;
+        var model = ed.getModel();
+        var line = hit.position.lineNumber;
+        if (onDot || fmFamAt(model.getValue(), line, hit.position.column)) {
+          if (onDot || !lkShapeAt(lkScan(model.getValue()), model.getOffsetAt(hit.position))) {
+            if (fmFilter) { fmApplyFilter(null); return; }
+            var lines = fmScanLines(model.getValue());
+            var L = lines[line - 1];
+            if (L && L.fams.length) fmApplyFilter(L.fams);
+          }
+        }
+      } catch (err) {}
+    });
+    fmRefreshDots();
     setPct(pct);
 
   });
