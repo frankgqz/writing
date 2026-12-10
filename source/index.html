@@ -348,7 +348,7 @@ require(["vs/editor/editor.main"], function () {
     return true;
   }
   var fmFilter = null;
-  var fmDeco = [], fmTimer = null, fmFoldReg = null, fmLastAct = 0;
+  var fmDeco = [], fmTimer = null, fmFoldReg = null, fmLastAct = 0, fmReturnLine = 0;
   function fmIsHeading(text, li) {
     return /^[ ]{0,3}(#{1,6})[ ]/.test(text.split("\n")[li] || "");
   }
@@ -482,6 +482,13 @@ require(["vs/editor/editor.main"], function () {
       if (!fmFilter) {
         // the fold set has settled — arrows may return now
         document.body.classList.remove("filtering");
+        if (fmReturnLine) {
+          // land back where the exit was pressed
+          var ln = Math.min(Math.max(1, fmReturnLine), ed.getModel().getLineCount());
+          fmReturnLine = 0;
+          ed.revealLineInCenter(ln);
+          ed.setPosition({ lineNumber: ln, column: 1 });
+        }
       }
       ed.layout();
     }, 60);
@@ -1133,7 +1140,11 @@ require(["vs/editor/editor.main"], function () {
         if (!fmFamAt(model.getValue(), pos.lineNumber, pos.column)) return;
       }
       fmLastAct = now;
-      if (fmFilter) { fmApplyFilter(null); return; }
+      if (fmFilter) {
+        fmReturnLine = pos.lineNumber; // come back to the pressed dot
+        fmApplyFilter(null);
+        return;
+      }
       var L = fmScanLines(model.getValue())[pos.lineNumber - 1];
       if (L && L.fams.length) fmApplyFilter(L.fams);
     }
