@@ -888,24 +888,30 @@ require(["vs/editor/editor.main"], function () {
     // render in this Monaco build — force one (typing renders fine)
     ed.onDidChangeModelDecorations(function () { ed.layout(); });
     ed.getDomNode().addEventListener("click", function (e) {
+      window.__fm = window.__fm || [];
+      window.__fm.push("enter");
       try {
         var t = e.target;
         var onDot = !!(t.closest && t.closest('[class*="pioka-dot-"]'));
+        window.__fm.push("onDot=" + onDot);
         var reading = document.body.classList.contains("reading");
         if (!onDot && !reading) return;
         var hit = ed.getTargetAtClientPoint(e.clientX, e.clientY);
-        if (!hit || !hit.position) return;
+        if (!hit || !hit.position) { window.__fm.push("no-hit"); return; }
         var model = ed.getModel();
         var line = hit.position.lineNumber;
         if (onDot || fmFamAt(model.getValue(), line, hit.position.column)) {
           if (onDot || !lkShapeAt(lkScan(model.getValue()), model.getOffsetAt(hit.position))) {
-            if (fmFilter) { fmApplyFilter(null); return; }
+            if (fmFilter) { window.__fm.push("exit"); fmApplyFilter(null); return; }
             var lines = fmScanLines(model.getValue());
             var L = lines[line - 1];
-            if (L && L.fams.length) fmApplyFilter(L.fams);
+            window.__fm.push("fams=" + (L ? L.fams.join("+") : "none"));
+            if (L && L.fams.length) { fmApplyFilter(L.fams); window.__fm.push("applied"); }
           }
         }
-      } catch (err) {}
+      } catch (err) {
+        window.__fm.push("ERR " + String(err && err.stack || err));
+      }
     });
     fmRefreshDots();
     setPct(pct);
