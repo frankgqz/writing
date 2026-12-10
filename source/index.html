@@ -369,17 +369,24 @@ require(["vs/editor/editor.main"], function () {
     var text = model.getValue();
     var lines = fmScanLines(text);
     var n = model.getLineCount();
-    var ranges = [], run = null;
+    var ranges = [], run = null, lastAlive = null;
     for (var i = 1; i <= n; i++) {
       var L = lines[i - 1] || { fams: [] };
-      var alive = fmContainsAll(L.fams, fmFilter);
-      if (!alive && run === null) run = i;
-      if (alive && run !== null) {
-        ranges.push({ start: run, end: i - 1 });
-        run = null;
+      if (fmContainsAll(L.fams, fmFilter)) {
+        if (run !== null) {
+          // fold starting at the previous MATCH so the whole dead run
+          // hides (the match line becomes the "..." host, not a corpse)
+          ranges.push({ start: lastAlive !== null ? lastAlive : run, end: i - 1 });
+          run = null;
+        }
+        lastAlive = i;
+      } else if (run === null) {
+        run = i;
       }
     }
-    if (run !== null) ranges.push({ start: run, end: n });
+    if (run !== null) {
+      ranges.push({ start: lastAlive !== null ? lastAlive : run, end: n });
+    }
     return ranges;
   }
   fmFoldReg = monaco.languages.registerFoldingRangeProvider("pioka-md", {
@@ -406,6 +413,11 @@ require(["vs/editor/editor.main"], function () {
       if (a) a.run();
       ed.layout();
     }, 350);
+    setTimeout(function () {
+      var a = ed.getAction(act);
+      if (a) a.run();
+      ed.layout();
+    }, 800);
   }
   function fmApplyFilter(fams) {
     fmFilter = fams && fams.length ? fams : null;
