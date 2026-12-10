@@ -307,7 +307,7 @@ require(["vs/editor/editor.main"], function () {
     return true;
   }
   var fmFilter = null;
-  var fmDeco = [], fmTimer = null, fmFoldReg = null;
+  var fmDeco = [], fmTimer = null, fmFoldReg = null, fmLastAct = 0;
   function fmIsHeading(text, li) {
     return /^[ ]{0,3}(#{1,6})[ ]/.test(text.split("\n")[li] || "");
   }
@@ -372,7 +372,7 @@ require(["vs/editor/editor.main"], function () {
     var ranges = [], run = null;
     for (var i = 1; i <= n; i++) {
       var L = lines[i - 1] || { fams: [] };
-      var alive = fmIsHeading(text, i - 1) || fmContainsAll(L.fams, fmFilter);
+      var alive = fmContainsAll(L.fams, fmFilter);
       if (!alive && run === null) run = i;
       if (alive && run !== null) {
         ranges.push({ start: run, end: i - 1 });
@@ -394,10 +394,18 @@ require(["vs/editor/editor.main"], function () {
         return fmFilter ? fmFilterRanges(model) : fmHeadingRanges(model);
       }
     });
+    // the recompute is async — run the fold action on two settles so it
+    // never lands on stale ranges (the stray-arrow race)
+    var act = fmFilter ? "editor.foldAll" : "editor.unfoldAll";
     setTimeout(function () {
-      var a = ed.getAction(fmFilter ? "editor.foldAll" : "editor.unfoldAll");
+      var a = ed.getAction(act);
       if (a) a.run();
-    }, 60);
+    }, 80);
+    setTimeout(function () {
+      var a = ed.getAction(act);
+      if (a) a.run();
+      ed.layout();
+    }, 350);
   }
   function fmApplyFilter(fams) {
     fmFilter = fams && fams.length ? fams : null;
@@ -922,6 +930,8 @@ require(["vs/editor/editor.main"], function () {
     // colored mark does the same (labels keep their jump)
     function fmRoute(pos, el) {
       if (!pos) return;
+      var now = Date.now();
+      if (fmLastAct && now - fmLastAct < 500) return; // touch + compat-mouse double-fire
       var isDot = !!(el && el.closest && el.closest('[class*="pioka-dot-"]'));
       if (!isDot && !document.body.classList.contains("reading")) return;
       var model = ed.getModel();
@@ -929,6 +939,7 @@ require(["vs/editor/editor.main"], function () {
         if (lkShapeAt(lkScan(model.getValue()), model.getOffsetAt(pos))) return;
         if (!fmFamAt(model.getValue(), pos.lineNumber, pos.column)) return;
       }
+      fmLastAct = now;
       if (fmFilter) { fmApplyFilter(null); return; }
       var L = fmScanLines(model.getValue())[pos.lineNumber - 1];
       if (L && L.fams.length) fmApplyFilter(L.fams);
