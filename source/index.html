@@ -126,6 +126,9 @@
           <span class="setrow"><span class="crumb">size</span>
             <span class="fontctl"><input id="fontpct" type="text" inputmode="numeric" maxlength="3" value="100">%</span>
           </span>
+          <span class="setrow"><span class="crumb">zen</span>
+            <span class="fontctl"><input id="zenpct" type="text" inputmode="numeric" maxlength="3" value="120">%</span>
+          </span>
           <span class="setrow"><span class="crumb">line</span>
             <input id="gotoline" type="text" inputmode="numeric" maxlength="5" placeholder="123">
             <a href="#" id="goline">go</a>
@@ -824,15 +827,32 @@ require(["vs/editor/editor.main"], function () {
     document.getElementById("themelight").addEventListener("click", function (e) {
       e.preventDefault(); applyTheme("light");
     });
-    // zen: no header, no left lanes, words expand left, +15% text —
-    // the floating icon exits
+    // zen: no header, no left lanes, words expand left, the zen zoom
+    // lives in settings (per device) — the floating icon exits
     var zenBase = null;
+    function readZenPct() {
+      var key = isDesk() ? "zenP" + "ctD=" : "zenP" + "ct=";
+      var m = document.cookie.match(new RegExp("(?:^|; )" + key + "([0-9]+)"));
+      return m ? parseInt(m[1], 10) : 120;
+    }
+    function saveZenPct(n) {
+      n = Math.max(45, Math.min(300, n || 120));
+      document.cookie = (isDesk() ? "zenP" + "ctD=" : "zenP" + "ct=") + n + "; path=/; max-age=31536000";
+      var zp = document.getElementById("zenpct");
+      if (zp && zp.value !== String(n)) zp.value = String(n);
+      return n;
+    }
+    saveZenPct(readZenPct());
+    document.getElementById("zenpct").addEventListener("change", function () {
+      var n = saveZenPct(parseInt(this.value, 10));
+      if (document.body.classList.contains("zen")) setPct(n);
+    });
     function setZen(on) {
       document.body.classList.toggle("zen", on);
       document.getElementById("zenexit").hidden = !on;
       if (on) {
         zenBase = readPct();
-        setPct(Math.min(300, zenBase + 20));
+        setPct(saveZenPct(readZenPct()));
         ed.updateOptions({
           lineNumbers: "off", showFoldingControls: "never",
           lineDecorationsWidth: 0, padding: { left: 10, top: 0 }
