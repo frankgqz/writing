@@ -1196,11 +1196,12 @@ require(["vs/editor/editor.main"], function () {
         if (!reading || zen) return;
         var model = ed.getModel();
         if (lkShapeAt(lkScan(model.getValue()), model.getOffsetAt(pos))) return;
-        // only the green characters themselves open the outline — taps
-        // on the row's empty space stay inert
+        // the heading's characters open the outline — whatever color the
+        // inline marks give them (bold/code inside a heading take the
+        // mark's color); the row's empty space stays inert
         var lineText = model.getLineContent(pos.lineNumber);
         if (pos.column > lineText.length) return;
-        if (fmFamAt(model.getValue(), pos.lineNumber, pos.column) !== "heading") return;
+        if (!fmIsHeading(model.getValue(), pos.lineNumber - 1)) return;
         headingRow = true;
       }
       fmLastAct = now;
