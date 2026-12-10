@@ -954,11 +954,11 @@ require(["vs/editor/editor.main"], function () {
       }
       ed.layout();
       (function settle(n) {
-        requestAnimationFrame(function () {
+        setTimeout(function () {
           var drift = ed.getScrolledVisiblePosition({ lineNumber: anchorLine, column: 1 }).top - anchorTop;
           if (drift) ed.setScrollTop(ed.getScrollTop() + drift);
-          if (n > 1) setTimeout(function () { settle(n - 1); }, 250);
-        });
+          if (n > 1) settle(n - 1);
+        }, 30);
       })(5);
     }
     document.getElementById("zenbtn").addEventListener("click", function (e) {
