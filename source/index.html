@@ -109,6 +109,13 @@
     padding: 2px 4px;
   }
   #zenexit:hover { color: var(--accent); }
+  /* narrow screens: the popovers become full-width on-screen sheets */
+  @media (max-width: 560px) {
+    #savemenu, #docmenu, #setmenu {
+      position: fixed; top: 48px; left: 12px; right: 12px;
+      max-width: none;
+    }
+  }
   .monaco-editor .inputarea { font-size: 16px !important; }
   .right { display: flex; align-items: baseline; gap: 0.9em; margin-left: auto; }
   #editor { flex: 1; min-height: 0; }
@@ -856,10 +863,16 @@ require(["vs/editor/editor.main"], function () {
     });
     function setZen(on) {
       if (on) {
-        // pin the exit icon exactly where the zen button sits
-        var r = document.getElementById("zenbtn").getBoundingClientRect();
+        // pin the exit icon's GLYPH where the zen button's glyph sits —
+        // the boxes carry different leading, so align text to text
+        var btn = document.getElementById("zenbtn");
         var ex = document.getElementById("zenexit");
-        ex.style.top = r.top + "px";
+        var r = btn.getBoundingClientRect();
+        ex.hidden = false;
+        var rg = document.createRange(); rg.selectNodeContents(btn);
+        var eg = document.createRange(); eg.selectNodeContents(ex);
+        var glyphOffset = eg.getBoundingClientRect().top - ex.getBoundingClientRect().top;
+        ex.style.top = (rg.getBoundingClientRect().top - glyphOffset) + "px";
         ex.style.right = Math.max(0, window.innerWidth - r.right) + "px";
       }
       document.body.classList.toggle("zen", on);
