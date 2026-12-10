@@ -418,32 +418,36 @@ require(["vs/editor/editor.main"], function () {
       }
     });
     // a language round-trip is the one trigger that forces the folding
-    // model to recompute deterministically (re-registration alone is
-    // unreliable and leaves stale folds behind)
+    // model to recompute (re-registration alone leaves stale regions —
+    // the rogue arrows). Big docs land late, so do it twice.
     var model = ed.getModel();
-    monaco.editor.setModelLanguage(model, "plaintext");
-    setTimeout(function () {
-      monaco.editor.setModelLanguage(model, "pioka-md");
+    function swap() {
+      monaco.editor.setModelLanguage(model, "plaintext");
       setTimeout(function () {
-        var a = ed.getAction(fmFilter ? "editor.foldAll" : "editor.unfoldAll");
-        if (a) a.run();
-        if (!fmFilter) {
-          // the fold model has swapped — arrows may return now
-          document.body.classList.remove("filtering");
-          // unfoldAll skips regions starting at line 1 — release it too.
-          // the unfold action reads the cursor async; restore later
-          var p = ed.getPosition();
-          ed.setPosition({ lineNumber: 1, column: 1 });
-          var u = ed.getAction("editor.unfold");
-          if (u) u.run();
-          setTimeout(function () {
-            if (p) ed.setPosition(p);
-            ed.layout();
-          }, 500);
-        }
-        ed.layout();
-      }, 120);
-    }, 30);
+        monaco.editor.setModelLanguage(model, "pioka-md");
+        setTimeout(function () {
+          var a = ed.getAction(fmFilter ? "editor.foldAll" : "editor.unfoldAll");
+          if (a) a.run();
+          if (!fmFilter) {
+            // the fold model has swapped — arrows may return now
+            document.body.classList.remove("filtering");
+            // unfoldAll skips regions starting at line 1 — release it too.
+            // the unfold action reads the cursor async; restore later
+            var p = ed.getPosition();
+            ed.setPosition({ lineNumber: 1, column: 1 });
+            var u = ed.getAction("editor.unfold");
+            if (u) u.run();
+            setTimeout(function () {
+              if (p) ed.setPosition(p);
+              ed.layout();
+            }, 500);
+          }
+          ed.layout();
+        }, 120);
+      }, 30);
+    }
+    swap();
+    setTimeout(swap, 500);
   }
   function fmApplyFilter(fams) {
     fmFilter = fams && fams.length ? fams : null;
