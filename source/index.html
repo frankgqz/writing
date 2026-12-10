@@ -428,6 +428,8 @@ require(["vs/editor/editor.main"], function () {
         var a = ed.getAction(fmFilter ? "editor.foldAll" : "editor.unfoldAll");
         if (a) a.run();
         if (!fmFilter) {
+          // the fold model has swapped — arrows may return now
+          document.body.classList.remove("filtering");
           // unfoldAll skips regions starting at line 1 — release it too.
           // the unfold action reads the cursor async; restore later
           var p = ed.getPosition();
@@ -445,7 +447,10 @@ require(["vs/editor/editor.main"], function () {
   }
   function fmApplyFilter(fams) {
     fmFilter = fams && fams.length ? fams : null;
-    document.body.classList.toggle("filtering", !!fmFilter);
+    // arrows stay hidden through the WHOLE transition — the old filter
+    // ranges own fold arrows until the recompute lands (that's the
+    // "extra downarrows while defiltering" flash)
+    if (fmFilter) document.body.classList.add("filtering");
     // the blanked top host keeps no line number either (its row shows
     // only the "..." placeholder)
     var dead1 = false;
