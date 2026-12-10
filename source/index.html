@@ -611,22 +611,53 @@ require(["vs/editor/editor.main"], function () {
         ? { line: e.target.position.lineNumber, col: e.target.position.column }
         : null;
     });
+    function lkJumpTo(pos) {
+      ed.setPosition(pos);
+      var smooth = (monaco.editor.ScrollType && monaco.editor.ScrollType.Smooth) || 0;
+      ed.revealPositionInCenter(pos, smooth);
+    }
+    function lkJumpFrom(off) {
+      var model = ed.getModel();
+      var scan = lkScan(model.getValue());
+      var s = lkShapeAt(scan, off);
+      if (!s) return;
+      var target = lkDefFor(scan, s);
+      if (target < 0) return;
+      lkJumpTo(model.getPositionAt(target));
+    }
     ed.onMouseUp(function (e) {
       var d = lkDown; lkDown = null;
       if (!d || !e.target.position) return;
       if (e.target.position.lineNumber !== d.line ||
           e.target.position.column !== d.col) return;
       if (!ed.getSelection().isEmpty()) return;
-      var model = ed.getModel();
-      var scan = lkScan(model.getValue());
-      var s = lkShapeAt(scan, model.getOffsetAt(e.target.position));
-      if (!s) return;
-      var target = lkDefFor(scan, s);
-      if (target < 0) return;
-      var pos = model.getPositionAt(target);
-      ed.revealLineInCenter(pos.lineNumber);
-      ed.setPosition(pos);
+      lkJumpFrom(ed.getModel().getOffsetAt(e.target.position));
     });
+    // mobile: taps never deliver matched mouse pairs (the compat chain
+    // fires late and unpaired) — detect the tap on touchend and jump
+    // after Monaco settles its caret. Never preventDefault: the
+    // compat-mouse chain must survive (guard v3 law).
+    var lkTouch = null;
+    var lkDom = ed.getDomNode();
+    lkDom.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1) { lkTouch = null; return; }
+      lkTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+    }, { passive: true });
+    lkDom.addEventListener("touchend", function (e) {
+      var s = lkTouch; lkTouch = null;
+      if (!s || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - s.x;
+      var dy = e.changedTouches[0].clientY - s.y;
+      if (dx * dx + dy * dy > 100) return;
+      if (Date.now() - s.t > 600) return;
+      if (!ed.getSelection().isEmpty()) return;
+      var pt = { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+      setTimeout(function () {
+        if (!ed.getSelection().isEmpty()) return;
+        var hit = ed.getTargetAtClientPoint(pt.x, pt.y);
+        if (hit && hit.position) lkJumpFrom(ed.getModel().getOffsetAt(hit.position));
+      }, 60);
+    }, { passive: true });
     lkRefresh();
     setPct(pct);
 
