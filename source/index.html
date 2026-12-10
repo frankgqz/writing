@@ -1087,8 +1087,9 @@ require(["vs/editor/editor.main"], function () {
     ed.onMouseUp(function (e) {
       var d = lkDown; lkDown = null;
       var ev = e.event || {};
-      var bx = ev.browserEvent ? ev.browserEvent.clientX : (ev.pos ? ev.pos.x : null);
-      var by = ev.browserEvent ? ev.browserEvent.clientY : (ev.pos ? ev.pos.y : null);
+      var p = ev.pos || {};
+      var bx = ev.browserEvent ? ev.browserEvent.clientX : (p.clientX != null ? p.clientX : (p.x != null ? p.x : null));
+      var by = ev.browserEvent ? ev.browserEvent.clientY : (p.clientY != null ? p.clientY : (p.y != null ? p.y : null));
       if (fmIconTap(bx, by)) return; // the arrow is the fold's
       var el = e.target.element;
       var onDot = !!(el && el.closest && el.closest('[class*="pioka-dot-"]'));
@@ -1098,6 +1099,8 @@ require(["vs/editor/editor.main"], function () {
             e.target.position.column === d.col) fmRoute(e.target.position, el);
         return;
       }
+      // taps left of the text (the fold-icon lane) belong to the fold
+      if (bx != null && bx < ed.getDomNode().getBoundingClientRect().left + ed.getLayoutInfo().contentLeft) return;
       if (!d || !e.target.position) return;
       if (e.target.position.lineNumber !== d.line ||
           e.target.position.column !== d.col) return;
@@ -1140,6 +1143,8 @@ require(["vs/editor/editor.main"], function () {
           fmRoute(hit.position, el);
           return;
         }
+        // taps left of the text (the fold-icon lane) belong to the fold
+        if (pt.x < ed.getDomNode().getBoundingClientRect().left + ed.getLayoutInfo().contentLeft) return;
         var scan = lkScan(ed.getModel().getValue());
         var s = lkShapeAt(scan, ed.getModel().getOffsetAt(hit.position));
         if (s) {
