@@ -451,37 +451,39 @@ require(["vs/editor/editor.main"], function () {
         return fmFilter ? fmFilterRanges(model) : fmHeadingRanges(model);
       }
     });
-    // a language round-trip is the one trigger that forces the folding
-    // model to recompute (re-registration alone leaves stale regions —
-    // the rogue arrows). Big docs land late, so do it twice.
+    // deterministic region set: updatePost REPLACES (update() merges the
+    // old set's still-collapsed regions into every recompute — that
+    // carry-over is the stray-arrow leak). The filter's runs ride in
+    // collapsed; the exit drops an all-expanded set in one shot, so any
+    // late recompute finds nothing to carry.
     var model = ed.getModel();
-    function swap() {
-      monaco.editor.setModelLanguage(model, "plaintext");
-      setTimeout(function () {
-        monaco.editor.setModelLanguage(model, "pioka-md");
-        setTimeout(function () {
-          var a = ed.getAction(fmFilter ? "editor.foldAll" : "editor.unfoldAll");
-          if (a) a.run();
-          if (!fmFilter) {
-            // the fold model has swapped — arrows may return now
-            document.body.classList.remove("filtering");
-            // unfoldAll skips regions starting at line 1 — release it too.
-            // the unfold action reads the cursor async; restore later
-            var p = ed.getPosition();
-            ed.setPosition({ lineNumber: 1, column: 1 });
-            var u = ed.getAction("editor.unfold");
-            if (u) u.run();
-            setTimeout(function () {
-              if (p) ed.setPosition(p);
-              ed.layout();
-            }, 500);
-          }
-          ed.layout();
-        }, 120);
-      }, 30);
-    }
-    swap();
-    setTimeout(swap, 500);
+    var desired = fmFilter ? fmFilterRanges(model) : fmHeadingRanges(model);
+    setTimeout(function () {
+      try {
+        var fm = ed.getContribution("editor.contrib.folding").foldingModel;
+        var Fold = fm._regions.constructor;
+        var ranges = [];
+        for (var i = 0; i < desired.length; i++) {
+          ranges.push({
+            startLineNumber: desired[i].start,
+            endLineNumber: desired[i].end,
+            type: undefined,
+            isCollapsed: !!fmFilter,
+            source: 0
+          });
+        }
+        fm.updatePost(Fold.fromFoldRanges(ranges));
+      } catch (err) {
+        // fallback to the action path if internals ever move
+        var a = ed.getAction(fmFilter ? "editor.foldAll" : "editor.unfoldAll");
+        if (a) a.run();
+      }
+      if (!fmFilter) {
+        // the fold set has settled — arrows may return now
+        document.body.classList.remove("filtering");
+      }
+      ed.layout();
+    }, 60);
   }
   function fmApplyFilter(fams) {
     fmFilter = fams && fams.length ? fams : null;
