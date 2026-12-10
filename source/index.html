@@ -35,19 +35,26 @@
   header .updated { color: var(--dim); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   header a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--edge); }
   header a:hover { color: var(--accent); border-color: var(--accent); }
-  #themebtn:hover, #themebtn:focus { color: var(--text); border-color: var(--edge); outline: none; }
   header .spacer { flex: 1; }
   .menu-wrap { position: relative; display: inline-block; }
-  #savemenu, #docmenu {
+  #savemenu, #docmenu, #setmenu {
     position: absolute; top: 100%; margin-top: 8px;
     display: flex; flex-direction: column; gap: 3px;
     background: var(--panel); border: 1px solid var(--line); padding: 7px 12px;
     z-index: 10;
   }
-  #savemenu { right: 0; }
+  #savemenu, #setmenu { right: 0; }
   #docmenu { left: 0; }
-  #savemenu[hidden], #docmenu[hidden] { display: none; }
-  #savemenu a, #docmenu a { border: 0; padding: 2px 0; }
+  #savemenu[hidden], #docmenu[hidden], #setmenu[hidden] { display: none; }
+  #savemenu a, #docmenu a, #setmenu a { border: 0; padding: 2px 0; }
+  .setrow { display: flex; align-items: baseline; gap: 0.8em; white-space: nowrap; }
+  .setrow .crumb { min-width: 4ch; }
+  .setrow a.on { color: var(--accent); border-color: var(--accent); }
+  #gotoline {
+    width: 5ch; background: transparent; color: var(--text);
+    border: 0; border-bottom: 1px solid var(--edge); font: inherit; padding: 0;
+  }
+  #gotoline:focus { outline: none; color: var(--accent); border-color: var(--accent); }
   #fontpct {
     width: 3ch; background: transparent; color: var(--text);
     border: 0; font: inherit;
@@ -71,7 +78,26 @@
     <span class="updated" id="updated"></span>
     <span class="spacer"></span>
     <span class="right">
-      <span class="fontctl"><input id="fontpct" type="text" inputmode="numeric" maxlength="3" value="100">%</span>
+      <span class="menu-wrap">
+        <a href="#" id="setbtn">settings</a>
+        <span id="setmenu" hidden>
+          <span class="setrow"><span class="crumb">theme</span>
+            <a href="#" id="themedark">dark</a>
+            <a href="#" id="themelight">light</a>
+          </span>
+          <span class="setrow"><span class="crumb">size</span>
+            <span class="fontctl"><input id="fontpct" type="text" inputmode="numeric" maxlength="3" value="100">%</span>
+          </span>
+          <span class="setrow"><span class="crumb">line</span>
+            <input id="gotoline" type="text" inputmode="numeric" maxlength="5" placeholder="123">
+            <a href="#" id="goline">go</a>
+          </span>
+          <span class="setrow"><span class="crumb">mode</span>
+            <a href="#" id="editmode">edit</a>
+            <a href="#" id="noeditmode">no edit</a>
+          </span>
+        </span>
+      </span>
       <span class="menu-wrap">
         <a href="#" id="savebtn">save</a>
         <span id="savemenu" hidden>
@@ -80,7 +106,6 @@
         </span>
       </span>
       <a href="/history" id="histlink">history</a>
-      <a href="#" id="themebtn">dark</a>
     </span>
   </header>
   <div id="editor"></div>
@@ -199,7 +224,11 @@ require(["vs/editor/editor.main"], function () {
   }
   function applyTheme(mode) {
     document.body.classList.toggle("light", mode === "light");
-    document.getElementById("themebtn").textContent = mode;
+    try {
+      var d = document.getElementById("themedark"), l = document.getElementById("themelight");
+      d.classList.toggle("on", mode !== "light");
+      l.classList.toggle("on", mode === "light");
+    } catch (e) {}
     if (ed) monaco.editor.setTheme(mode === "light" ? "pioka-light" : "pioka");
     document.cookie = "th" + "eme=" + mode + "; path=/; max-age=31536000";
   }
@@ -541,6 +570,7 @@ require(["vs/editor/editor.main"], function () {
       if (!e.target.closest(".menu-wrap")) {
         menu.hidden = true;
         document.getElementById("docmenu").hidden = true;
+        document.getElementById("setmenu").hidden = true;
       }
     });
     ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, saveMd);
@@ -552,10 +582,47 @@ require(["vs/editor/editor.main"], function () {
       setPct(parseInt(fp.value, 10));
     });
     fp.addEventListener("focus", function () { fp.select(); });
-    document.getElementById("themebtn").addEventListener("click", function (e) {
-      e.preventDefault();
-      applyTheme(document.body.classList.contains("light") ? "dark" : "light");
+    document.getElementById("themedark").addEventListener("click", function (e) {
+      e.preventDefault(); applyTheme("dark");
     });
+    document.getElementById("themelight").addEventListener("click", function (e) {
+      e.preventDefault(); applyTheme("light");
+    });
+    document.getElementById("setbtn").addEventListener("click", function (e) {
+      e.preventDefault();
+      var sm = document.getElementById("setmenu");
+      sm.hidden = !sm.hidden;
+    });
+    document.getElementById("goline").addEventListener("click", function (e) {
+      e.preventDefault();
+      var n = parseInt(document.getElementById("gotoline").value, 10);
+      var model = ed.getModel();
+      if (n >= 1 && n <= model.getLineCount()) {
+        var pos = { lineNumber: n, column: 1 };
+        ed.setPosition(pos);
+        ed.revealLineInCenter(pos.lineNumber,
+          (monaco.editor.ScrollType && monaco.editor.ScrollType.Smooth) || 0);
+      }
+      document.getElementById("setmenu").hidden = true;
+    });
+    document.getElementById("gotoline").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        document.getElementById("goline").click();
+      }
+    });
+    function setEditMode(noEdit) {
+      ed.updateOptions({ readOnly: noEdit });
+      document.getElementById("editmode").classList.toggle("on", !noEdit);
+      document.getElementById("noeditmode").classList.toggle("on", noEdit);
+    }
+    document.getElementById("editmode").addEventListener("click", function (e) {
+      e.preventDefault(); setEditMode(false);
+    });
+    document.getElementById("noeditmode").addEventListener("click", function (e) {
+      e.preventDefault(); setEditMode(true);
+    });
+    setEditMode(false);
     // Android unfold bug (vscode#292361, fix PR#332178): one tap = touch
     // pointerup + Android compatibility mouseup = the duplicate re-folds
     // instantly ("flashes open then shrinks"). The upstream fix clears the
