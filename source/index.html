@@ -87,6 +87,8 @@
   body.filtering .codicon-folding-expanded,
   body.filtering .codicon-folding-collapsed { visibility: hidden; }
   body.filtering .fm-blank { color: transparent !important; }
+  /* but the "..." placeholder must stay visible on the blanked host */
+  body.filtering .inline-folded { color: var(--dim) !important; }
   .monaco-editor .inputarea { font-size: 16px !important; }
   .right { display: flex; align-items: baseline; gap: 0.9em; margin-left: auto; }
   #editor { flex: 1; min-height: 0; }
@@ -444,6 +446,18 @@ require(["vs/editor/editor.main"], function () {
   function fmApplyFilter(fams) {
     fmFilter = fams && fams.length ? fams : null;
     document.body.classList.toggle("filtering", !!fmFilter);
+    // the blanked top host keeps no line number either (its row shows
+    // only the "..." placeholder)
+    var dead1 = false;
+    if (fmFilter) {
+      var l1 = fmScanLines(ed.getModel().getValue())[0];
+      dead1 = !!(l1 && !fmContainsAll(l1.fams, fmFilter));
+    }
+    ed.updateOptions({
+      lineNumbers: function (n) {
+        return (dead1 && n === 1) ? "" : String(n);
+      }
+    });
     fmRefold();
     fmSchedule();
   }
