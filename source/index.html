@@ -401,19 +401,10 @@ require(["vs/editor/editor.main"], function () {
         return fmFilter ? fmFilterRanges(model) : fmHeadingRanges(model);
       }
     });
-    // the recompute is async — run the fold action on two settles so it
-    // never lands on stale ranges (the stray-arrow race)
+    // the recompute is async and the fold state persists — hammer the
+    // action across settles so it never lands on stale ranges
     var act = fmFilter ? "editor.foldAll" : "editor.unfoldAll";
-    setTimeout(function () {
-      var a = ed.getAction(act);
-      if (a) a.run();
-    }, 80);
-    setTimeout(function () {
-      var a = ed.getAction(act);
-      if (a) a.run();
-      ed.layout();
-    }, 350);
-    setTimeout(function () {
+    function runAct() {
       var a = ed.getAction(act);
       if (a) a.run();
       if (!fmFilter) {
@@ -426,7 +417,10 @@ require(["vs/editor/editor.main"], function () {
         if (p) ed.setPosition(p);
       }
       ed.layout();
-    }, 800);
+    }
+    setTimeout(runAct, 100);
+    setTimeout(runAct, 500);
+    setTimeout(runAct, 1200);
   }
   function fmApplyFilter(fams) {
     fmFilter = fams && fams.length ? fams : null;
