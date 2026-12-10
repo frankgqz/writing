@@ -83,6 +83,9 @@
   .pioka-dot-reference { background-image: radial-gradient(circle, var(--ref) 42%, transparent 44%); }
   .pioka-dot-question  { background-image: radial-gradient(circle, var(--quest) 42%, transparent 44%); }
   .pioka-dot-link      { background-image: radial-gradient(circle, var(--link) 42%, transparent 44%); }
+  /* filter mode: the fold arrows step aside (they'd map the hidden runs) */
+  body.filtering .codicon-folding-expanded,
+  body.filtering .codicon-folding-collapsed { visibility: hidden; }
   .monaco-editor .inputarea { font-size: 16px !important; }
   .right { display: flex; align-items: baseline; gap: 0.9em; margin-left: auto; }
   #editor { flex: 1; min-height: 0; }
@@ -374,9 +377,12 @@ require(["vs/editor/editor.main"], function () {
       var L = lines[i - 1] || { fams: [] };
       if (fmContainsAll(L.fams, fmFilter)) {
         if (run !== null) {
-          // fold starting at the previous MATCH so the whole dead run
-          // hides (the match line becomes the "..." host, not a corpse)
-          ranges.push({ start: lastAlive !== null ? lastAlive : run, end: i - 1 });
+          // fold starting at the previous MATCH so the dead run hides
+          // completely; a run at the very top can't be folded (unfoldAll
+          // can't release line-1 regions) — leave it visible
+          if (lastAlive !== null) {
+            ranges.push({ start: lastAlive, end: i - 1 });
+          }
           run = null;
         }
         lastAlive = i;
@@ -384,8 +390,8 @@ require(["vs/editor/editor.main"], function () {
         run = i;
       }
     }
-    if (run !== null) {
-      ranges.push({ start: lastAlive !== null ? lastAlive : run, end: n });
+    if (run !== null && lastAlive !== null) {
+      ranges.push({ start: lastAlive, end: n });
     }
     return ranges;
   }
@@ -428,6 +434,7 @@ require(["vs/editor/editor.main"], function () {
   }
   function fmApplyFilter(fams) {
     fmFilter = fams && fams.length ? fams : null;
+    document.body.classList.toggle("filtering", !!fmFilter);
     fmRefold();
   }
   // —— the link brain (pioka.marks, ported): Monarch paints dead labels
