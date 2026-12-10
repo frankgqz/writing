@@ -845,13 +845,26 @@ require(["vs/editor/editor.main"], function () {
     }
     ed.onMouseUp(function (e) {
       var d = lkDown; lkDown = null;
-      if (e.target.element && e.target.element.closest &&
-          e.target.element.closest('[class*="pioka-dot-"]')) return;
+      var el = e.target.element;
+      var onDot = !!(el && el.closest && el.closest('[class*="pioka-dot-"]'));
+      if (onDot) {
+        if (d && e.target.position &&
+            e.target.position.lineNumber === d.line &&
+            e.target.position.column === d.col) fmRoute(e.target.position, el);
+        return;
+      }
       if (!d || !e.target.position) return;
       if (e.target.position.lineNumber !== d.line ||
           e.target.position.column !== d.col) return;
       if (!ed.getSelection().isEmpty()) return;
-      lkJumpFrom(ed.getModel().getOffsetAt(e.target.position));
+      var off = ed.getModel().getOffsetAt(e.target.position);
+      var scan = lkScan(ed.getModel().getValue());
+      var s = lkShapeAt(scan, off);
+      if (s && lkDefFor(scan, s) >= 0) {
+        lkJumpTo(ed.getModel().getPositionAt(lkDefFor(scan, s)));
+        return;
+      }
+      fmRoute(e.target.position, el);
     });
     // mobile: taps never deliver matched mouse pairs (the compat chain
     // fires late and unpaired) — detect the tap on touchend and jump
@@ -875,7 +888,20 @@ require(["vs/editor/editor.main"], function () {
       setTimeout(function () {
         if (!ed.getSelection().isEmpty()) return;
         var hit = ed.getTargetAtClientPoint(pt.x, pt.y);
-        if (hit && hit.position) lkJumpFrom(ed.getModel().getOffsetAt(hit.position));
+        if (!hit || !hit.position) return;
+        var el = hit.element;
+        if (el && el.closest && el.closest('[class*="pioka-dot-"]')) {
+          fmRoute(hit.position, el);
+          return;
+        }
+        var scan = lkScan(ed.getModel().getValue());
+        var s = lkShapeAt(scan, ed.getModel().getOffsetAt(hit.position));
+        if (s) {
+          var t = lkDefFor(scan, s);
+          if (t >= 0) lkJumpTo(ed.getModel().getPositionAt(t));
+          return;
+        }
+        fmRoute(hit.position, el);
       }, 60);
     }, { passive: true });
     lkRefresh();
@@ -888,31 +914,25 @@ require(["vs/editor/editor.main"], function () {
     // render in this Monaco build — force one (typing renders fine)
     ed.onDidChangeModelDecorations(function () { ed.layout(); });
     ed.getDomNode().addEventListener("click", function (e) {
-      window.__fm = window.__fm || [];
-      window.__fm.push("enter");
-      try {
-        var t = e.target;
-        var onDot = !!(t.closest && t.closest('[class*="pioka-dot-"]'));
-        window.__fm.push("onDot=" + onDot);
-        var reading = document.body.classList.contains("reading");
-        if (!onDot && !reading) return;
-        var hit = ed.getTargetAtClientPoint(e.clientX, e.clientY);
-        if (!hit || !hit.position) { window.__fm.push("no-hit"); return; }
-        var model = ed.getModel();
-        var line = hit.position.lineNumber;
-        if (onDot || fmFamAt(model.getValue(), line, hit.position.column)) {
-          if (onDot || !lkShapeAt(lkScan(model.getValue()), model.getOffsetAt(hit.position))) {
-            if (fmFilter) { window.__fm.push("exit"); fmApplyFilter(null); return; }
-            var lines = fmScanLines(model.getValue());
-            var L = lines[line - 1];
-            window.__fm.push("fams=" + (L ? L.fams.join("+") : "none"));
-            if (L && L.fams.length) { fmApplyFilter(L.fams); window.__fm.push("applied"); }
-          }
-        }
-      } catch (err) {
-        window.__fm.push("ERR " + String(err && err.stack || err));
-      }
+      // fallback only: reliable input rides mouseup/touchend above
+      // (the click event dies when the overlay re-renders mid-press)
     });
+    // the filter gestures: a dot tap = filter by the line's full mark
+    // set (exit when already filtered); in reading mode a tap on any
+    // colored mark does the same (labels keep their jump)
+    function fmRoute(pos, el) {
+      if (!pos) return;
+      var isDot = !!(el && el.closest && el.closest('[class*="pioka-dot-"]'));
+      if (!isDot && !document.body.classList.contains("reading")) return;
+      var model = ed.getModel();
+      if (!isDot) {
+        if (lkShapeAt(lkScan(model.getValue()), model.getOffsetAt(pos))) return;
+        if (!fmFamAt(model.getValue(), pos.lineNumber, pos.column)) return;
+      }
+      if (fmFilter) { fmApplyFilter(null); return; }
+      var L = fmScanLines(model.getValue())[pos.lineNumber - 1];
+      if (L && L.fams.length) fmApplyFilter(L.fams);
+    }
     fmRefreshDots();
     setPct(pct);
 
