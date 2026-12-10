@@ -918,6 +918,9 @@ require(["vs/editor/editor.main"], function () {
       var mid = ed.getTargetAtClientPoint(er.x + er.width / 2, er.y + er.height / 2);
       var anchorLine = (mid && mid.position) ? mid.position.lineNumber : 1;
       var anchorTop = ed.getScrolledVisiblePosition({ lineNumber: anchorLine, column: 1 }).top;
+      // park the caret on the anchor — Monaco's own cursor-reveal would
+      // otherwise fight the correction and re-scroll every pass
+      ed.setPosition({ lineNumber: anchorLine, column: 1 });
       if (on) {
         // pin the exit icon's GLYPH where the zen button's glyph sits —
         // the boxes carry different leading, so align text to text
@@ -956,7 +959,7 @@ require(["vs/editor/editor.main"], function () {
           if (drift) ed.setScrollTop(ed.getScrollTop() + drift);
           if (n > 1) setTimeout(function () { settle(n - 1); }, 250);
         });
-      })(3);
+      })(5);
     }
     document.getElementById("zenbtn").addEventListener("click", function (e) {
       e.preventDefault();
