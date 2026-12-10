@@ -64,6 +64,11 @@
   .fontctl { display: inline-block; color: var(--text); border-bottom: 1px solid var(--edge); padding-bottom: 1px; }
   .fontctl:focus-within { border-color: var(--accent); }
   .crumb { color: var(--dim); }
+  body.reading .monaco-editor .inputarea { display: none !important; }
+  body.reading .monaco-editor .cursor { display: none; }
+  body.reading .monaco-editor .view-lines {
+    user-select: text !important; -webkit-user-select: text !important;
+  }
   .monaco-editor .inputarea { font-size: 16px !important; }
   .right { display: flex; align-items: baseline; gap: 0.9em; margin-left: auto; }
   #editor { flex: 1; min-height: 0; }
@@ -94,7 +99,7 @@
           </span>
           <span class="setrow"><span class="crumb">mode</span>
             <a href="#" id="editmode">edit</a>
-            <a href="#" id="noeditmode">no edit</a>
+            <a href="#" id="noeditmode">reading</a>
           </span>
         </span>
       </span>
@@ -611,10 +616,14 @@ require(["vs/editor/editor.main"], function () {
         document.getElementById("goline").click();
       }
     });
-    function setEditMode(noEdit) {
-      ed.updateOptions({ readOnly: noEdit });
-      document.getElementById("editmode").classList.toggle("on", !noEdit);
-      document.getElementById("noeditmode").classList.toggle("on", noEdit);
+    function setEditMode(reading) {
+      // reading = a true reading mode: no keyboard ever (the hidden
+      // inputarea can't focus), no caret, and native text selection so
+      // long-press copy works on mobile
+      ed.updateOptions({ readOnly: reading });
+      document.body.classList.toggle("reading", reading);
+      document.getElementById("editmode").classList.toggle("on", !reading);
+      document.getElementById("noeditmode").classList.toggle("on", reading);
     }
     document.getElementById("editmode").addEventListener("click", function (e) {
       e.preventDefault(); setEditMode(false);
