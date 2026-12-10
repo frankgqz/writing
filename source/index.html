@@ -89,6 +89,15 @@
   body.filtering .fm-blank { color: transparent !important; }
   /* but the "..." placeholder must stay visible on the blanked host */
   body.filtering .inline-folded { color: var(--dim) !important; }
+  /* zen mode: no header, no left lanes, an exit icon top-right */
+  body.zen header { display: none; }
+  body.zen .margin { display: none; }
+  #zenexit {
+    position: fixed; top: 6px; right: 10px; z-index: 20;
+    font-size: 15px; text-decoration: none; border: 0;
+    padding: 4px 6px; opacity: 0.55;
+  }
+  #zenexit:hover { opacity: 1; }
   .monaco-editor .inputarea { font-size: 16px !important; }
   .right { display: flex; align-items: baseline; gap: 0.9em; margin-left: auto; }
   #editor { flex: 1; min-height: 0; }
@@ -131,8 +140,10 @@
         </span>
       </span>
       <a href="/history" id="histlink">history</a>
+      <a href="#" id="zenbtn" title="zen">🧘</a>
     </span>
   </header>
+  <a href="#" id="zenexit" title="exit zen" hidden>🧘</a>
   <div id="editor"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -785,6 +796,10 @@ require(["vs/editor/editor.main"], function () {
         menu.hidden = true;
         document.getElementById("docmenu").hidden = true;
         document.getElementById("setmenu").hidden = true;
+        // closing = release focus so the button/input return to their
+        // normal color instead of keeping the focus tint
+        var ae = document.activeElement;
+        if (ae && ae.blur && ae.closest && ae.closest(".menu-wrap")) ae.blur();
       }
     });
     ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, saveMd);
@@ -801,6 +816,27 @@ require(["vs/editor/editor.main"], function () {
     });
     document.getElementById("themelight").addEventListener("click", function (e) {
       e.preventDefault(); applyTheme("light");
+    });
+    // zen: no header, no left lanes, +3% text — the floating icon exits
+    var zenBase = null;
+    function setZen(on) {
+      document.body.classList.toggle("zen", on);
+      document.getElementById("zenexit").hidden = !on;
+      if (on) {
+        zenBase = readPct();
+        setPct(Math.min(300, zenBase + 3));
+      } else if (zenBase !== null) {
+        setPct(zenBase);
+        zenBase = null;
+      }
+      ed.layout();
+    }
+    document.getElementById("zenbtn").addEventListener("click", function (e) {
+      e.preventDefault();
+      setZen(!document.body.classList.contains("zen"));
+    });
+    document.getElementById("zenexit").addEventListener("click", function (e) {
+      e.preventDefault(); setZen(false);
     });
     document.getElementById("setbtn").addEventListener("click", function (e) {
       e.preventDefault();
