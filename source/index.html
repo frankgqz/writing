@@ -86,6 +86,7 @@
   /* filter mode: the fold arrows step aside (they'd map the hidden runs) */
   body.filtering .codicon-folding-expanded,
   body.filtering .codicon-folding-collapsed { visibility: hidden; }
+  body.filtering .fm-blank { color: transparent !important; }
   .monaco-editor .inputarea { font-size: 16px !important; }
   .right { display: flex; align-items: baseline; gap: 0.9em; margin-left: auto; }
   #editor { flex: 1; min-height: 0; }
@@ -341,6 +342,16 @@ require(["vs/editor/editor.main"], function () {
         options: { linesDecorationsClassName: "pioka-dot pioka-dot-" + fam }
       });
     }
+    // while filtering, the top fold host (a dead row) shows only its
+    // "..." — blank its text so no heading leaks through
+    if (fmFilter && lines.length &&
+        !fmContainsAll(lines[0].fams, fmFilter) &&
+        model.getLineLength(1) > 0) {
+      decos.push({
+        range: new monaco.Range(1, 1, 1, model.getLineLength(1) + 1),
+        options: { inlineClassName: "fm-blank" }
+      });
+    }
     fmDeco = ed.deltaDecorations(fmDeco, decos);
     // the margin layer renders lazily — without this nudge the dots
     // stay invisible (and zero-width ranges crash the whole view)
@@ -378,11 +389,8 @@ require(["vs/editor/editor.main"], function () {
       if (fmContainsAll(L.fams, fmFilter)) {
         if (run !== null) {
           // fold starting at the previous MATCH so the dead run hides
-          // completely; a run at the very top can't be folded (unfoldAll
-          // can't release line-1 regions) — leave it visible
-          if (lastAlive !== null) {
-            ranges.push({ start: lastAlive, end: i - 1 });
-          }
+          // completely (the match row becomes the "..." host)
+          ranges.push({ start: lastAlive !== null ? lastAlive : run, end: i - 1 });
           run = null;
         }
         lastAlive = i;
@@ -390,8 +398,8 @@ require(["vs/editor/editor.main"], function () {
         run = i;
       }
     }
-    if (run !== null && lastAlive !== null) {
-      ranges.push({ start: lastAlive, end: n });
+    if (run !== null) {
+      ranges.push({ start: lastAlive !== null ? lastAlive : run, end: n });
     }
     return ranges;
   }
@@ -407,35 +415,37 @@ require(["vs/editor/editor.main"], function () {
         return fmFilter ? fmFilterRanges(model) : fmHeadingRanges(model);
       }
     });
-    // the recompute is async and the fold state persists — hammer the
-    // action across settles so it never lands on stale ranges
-    var act = fmFilter ? "editor.foldAll" : "editor.unfoldAll";
-    function runAct() {
-      var a = ed.getAction(act);
-      if (a) a.run();
-      if (!fmFilter) {
-        // unfoldAll skips regions starting at line 1 — release it too.
-        // the unfold action reads the cursor ASYNC, so the restore must
-        // wait for it to land
-        var p = ed.getPosition();
-        ed.setPosition({ lineNumber: 1, column: 1 });
-        var u = ed.getAction("editor.unfold");
-        if (u) u.run();
-        setTimeout(function () {
-          if (p) ed.setPosition(p);
-          ed.layout();
-        }, 60);
-      }
-      ed.layout();
-    }
-    setTimeout(runAct, 100);
-    setTimeout(runAct, 500);
-    setTimeout(runAct, 1200);
+    // a language round-trip is the one trigger that forces the folding
+    // model to recompute deterministically (re-registration alone is
+    // unreliable and leaves stale folds behind)
+    var model = ed.getModel();
+    monaco.editor.setModelLanguage(model, "plaintext");
+    setTimeout(function () {
+      monaco.editor.setModelLanguage(model, "pioka-md");
+      setTimeout(function () {
+        var a = ed.getAction(fmFilter ? "editor.foldAll" : "editor.unfoldAll");
+        if (a) a.run();
+        if (!fmFilter) {
+          // unfoldAll skips regions starting at line 1 — release it too.
+          // the unfold action reads the cursor async; restore later
+          var p = ed.getPosition();
+          ed.setPosition({ lineNumber: 1, column: 1 });
+          var u = ed.getAction("editor.unfold");
+          if (u) u.run();
+          setTimeout(function () {
+            if (p) ed.setPosition(p);
+            ed.layout();
+          }, 500);
+        }
+        ed.layout();
+      }, 120);
+    }, 30);
   }
   function fmApplyFilter(fams) {
     fmFilter = fams && fams.length ? fams : null;
     document.body.classList.toggle("filtering", !!fmFilter);
     fmRefold();
+    fmSchedule();
   }
   // —— the link brain (pioka.marks, ported): Monarch paints dead labels
   // yellow; this pass repaints RESOLVED ones blue (var --link). Resolution
