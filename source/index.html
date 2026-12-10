@@ -37,6 +37,9 @@
   header .updated { color: var(--dim); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   header a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--edge); }
   header a:hover { color: var(--accent); border-color: var(--accent); }
+  header a:focus {
+    color: var(--text); border-color: var(--edge); outline: none;
+  }
   header .spacer { flex: 1; }
   .menu-wrap { position: relative; display: inline-block; }
   #savemenu, #docmenu, #setmenu {
@@ -140,10 +143,10 @@
         </span>
       </span>
       <a href="/history" id="histlink">history</a>
-      <a href="#" id="zenbtn" title="zen">🧘</a>
+      <a href="#" id="zenbtn" title="zen">○</a>
     </span>
   </header>
-  <a href="#" id="zenexit" title="exit zen" hidden>🧘</a>
+  <a href="#" id="zenexit" title="exit zen" hidden>○</a>
   <div id="editor"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -817,17 +820,20 @@ require(["vs/editor/editor.main"], function () {
     document.getElementById("themelight").addEventListener("click", function (e) {
       e.preventDefault(); applyTheme("light");
     });
-    // zen: no header, no left lanes, +3% text — the floating icon exits
+    // zen: no header, no left lanes, words expand left, +15% text —
+    // the floating icon exits
     var zenBase = null;
     function setZen(on) {
       document.body.classList.toggle("zen", on);
       document.getElementById("zenexit").hidden = !on;
       if (on) {
         zenBase = readPct();
-        setPct(Math.min(300, zenBase + 3));
+        setPct(Math.min(300, zenBase + 15));
+        ed.updateOptions({ lineDecorationsWidth: 0 });
       } else if (zenBase !== null) {
         setPct(zenBase);
         zenBase = null;
+        ed.updateOptions({ lineDecorationsWidth: 12 });
       }
       ed.layout();
     }
