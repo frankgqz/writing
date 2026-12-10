@@ -1089,7 +1089,7 @@ require(["vs/editor/editor.main"], function () {
       var ev = e.event || {};
       var bx = ev.browserEvent ? ev.browserEvent.clientX : (ev.pos ? ev.pos.x : null);
       var by = ev.browserEvent ? ev.browserEvent.clientY : (ev.pos ? ev.pos.y : null);
-      if (!document.body.classList.contains("reading") && fmIconTap(bx, by)) return;
+      if (fmIconTap(bx, by)) return; // the arrow is the fold's
       var el = e.target.element;
       var onDot = !!(el && el.closest && el.closest('[class*="pioka-dot-"]'));
       if (onDot) {
@@ -1132,7 +1132,7 @@ require(["vs/editor/editor.main"], function () {
       var pt = { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
       setTimeout(function () {
         if (!ed.getSelection().isEmpty()) return;
-        if (!document.body.classList.contains("reading") && fmIconTap(pt.x, pt.y)) return;
+        if (fmIconTap(pt.x, pt.y)) return; // the arrow is the fold's
         var hit = ed.getTargetAtClientPoint(pt.x, pt.y);
         if (!hit || !hit.position) return;
         var el = hit.element;
@@ -1182,7 +1182,7 @@ require(["vs/editor/editor.main"], function () {
       var reading = document.body.classList.contains("reading");
       var zen = document.body.classList.contains("zen");
       var onIcon = !!(el && el.closest && el.closest('.alwaysShowFoldIcons, [class*="codicon-folding"]'));
-      if (onIcon && (!reading || zen)) return; // edit: the arrow is the fold's
+      if (onIcon) return; // the arrow is the fold's — in every mode
       var now = Date.now();
       if (fmLastAct && now - fmLastAct < 500) return; // touch + compat-mouse double-fire
       var isDot = !!(el && el.closest && el.closest('[class*="pioka-dot-"]'));
@@ -1191,7 +1191,11 @@ require(["vs/editor/editor.main"], function () {
         if (!reading || zen) return;
         var model = ed.getModel();
         if (lkShapeAt(lkScan(model.getValue()), model.getOffsetAt(pos))) return;
-        if (!fmIsHeading(model.getValue(), pos.lineNumber - 1)) return;
+        // only the green characters themselves open the outline — taps
+        // on the row's empty space stay inert
+        var lineText = model.getLineContent(pos.lineNumber);
+        if (pos.column > lineText.length) return;
+        if (fmFamAt(model.getValue(), pos.lineNumber, pos.column) !== "heading") return;
         headingRow = true;
       }
       fmLastAct = now;
