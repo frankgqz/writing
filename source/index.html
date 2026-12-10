@@ -80,13 +80,13 @@
   }
   /* glyph filter dots — the git change-bar lane (line-decorations strip) */
   .pioka-dot {
-    background-repeat: no-repeat; background-position: 3px center;
+    background-repeat: no-repeat; background-position: right 3px center;
     background-size: 7px 7px;
   }
-  /* fold arrows keep to the lane's right half — the dots own the left */
+  /* fold arrows keep to the lane's left — the dots own the right column */
   .alwaysShowFoldIcons {
     width: 20px !important; box-sizing: border-box;
-    justify-content: flex-end; padding-right: 3px;
+    justify-content: center;
   }
   .pioka-dot-heading   { background-image: radial-gradient(circle, var(--heading) 42%, transparent 44%); }
   .pioka-dot-todo      { background-image: radial-gradient(circle, var(--todo) 42%, transparent 44%); }
