@@ -416,6 +416,15 @@ require(["vs/editor/editor.main"], function () {
     setTimeout(function () {
       var a = ed.getAction(act);
       if (a) a.run();
+      if (!fmFilter) {
+        // unfoldAll skips regions starting at line 1 — release it too,
+        // without leaving the cursor behind
+        var p = ed.getPosition();
+        ed.setPosition({ lineNumber: 1, column: 1 });
+        var u = ed.getAction("editor.unfold");
+        if (u) u.run();
+        if (p) ed.setPosition(p);
+      }
       ed.layout();
     }, 800);
   }
