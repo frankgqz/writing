@@ -160,6 +160,7 @@
         <span id="savemenu" hidden>
           <a href="#" id="savemd">.md</a>
           <a href="#" id="saveepub">.epub</a>
+          <a href="#" id="copytext">copy</a>
         </span>
       </span>
       <a href="/history" id="histlink">history</a>
@@ -748,7 +749,7 @@ require(["vs/editor/editor.main"], function () {
       padding: { top: 18, bottom: 28 },
       renderLineHighlight: "none",
       scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
-      contextmenu: true,
+      contextmenu: !("ontouchstart" in window || navigator.maxTouchPoints > 0),
       showFoldingControls: "always",
       lineDecorationsWidth: 12,
     });
@@ -813,6 +814,34 @@ require(["vs/editor/editor.main"], function () {
     });
     document.getElementById("saveepub").addEventListener("click", function (e) {
       e.preventDefault(); menu.hidden = true; saveEpub();
+    });
+    // copy: the native selection if any, else Monaco's, else the doc
+    document.getElementById("copytext").addEventListener("click", function (e) {
+      e.preventDefault(); menu.hidden = true;
+      var text = String(window.getSelection());
+      if (!text) {
+        var s = ed.getSelection();
+        if (s && !s.isEmpty()) text = ed.getModel().getValueInRange(s);
+      }
+      if (!text) text = ed.getModel().getValue();
+      var btn = this;
+      var done = function () {
+        btn.textContent = "copied";
+        setTimeout(function () { btn.textContent = "copy"; }, 1200);
+      };
+      var fallback = function () {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (err) {}
+        document.body.removeChild(ta);
+        done();
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else fallback();
     });
     document.getElementById("docbtn").addEventListener("click", function (e) {
       e.preventDefault();
