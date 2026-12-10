@@ -912,9 +912,11 @@ require(["vs/editor/editor.main"], function () {
       if (document.body.classList.contains("zen")) setPct(n);
     });
     function setZen(on) {
-      // keep the same words on screen across the jump
-      var vr = ed.getVisibleRanges();
-      var anchorLine = vr.length ? vr[0].startLineNumber : 1;
+      // keep the same words on screen across the jump — anchor the line
+      // at the viewport's middle (the passage being read)
+      var er = ed.getDomNode().getBoundingClientRect();
+      var mid = ed.getTargetAtClientPoint(er.x + er.width / 2, er.y + er.height / 2);
+      var anchorLine = (mid && mid.position) ? mid.position.lineNumber : 1;
       var anchorTop = ed.getScrolledVisiblePosition({ lineNumber: anchorLine, column: 1 }).top;
       if (on) {
         // pin the exit icon's GLYPH where the zen button's glyph sits —
