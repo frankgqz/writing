@@ -749,7 +749,7 @@ require(["vs/editor/editor.main"], function () {
       padding: { top: 18, bottom: 28 },
       renderLineHighlight: "none",
       scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
-      contextmenu: !("ontouchstart" in window || navigator.maxTouchPoints > 0),
+      contextmenu: true,
       showFoldingControls: "always",
       lineDecorationsWidth: 12,
     });
