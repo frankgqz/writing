@@ -80,13 +80,8 @@
   }
   /* glyph filter dots — the git change-bar lane (line-decorations strip) */
   .pioka-dot {
-    background-repeat: no-repeat; background-position: right 3px center;
+    background-repeat: no-repeat; background-position: center;
     background-size: 7px 7px;
-  }
-  /* fold arrows keep to the lane's left — the dots own the right column */
-  .alwaysShowFoldIcons {
-    width: 20px !important; box-sizing: border-box;
-    justify-content: center;
   }
   .pioka-dot-heading   { background-image: radial-gradient(circle, var(--heading) 42%, transparent 44%); }
   .pioka-dot-todo      { background-image: radial-gradient(circle, var(--todo) 42%, transparent 44%); }
@@ -363,10 +358,20 @@ require(["vs/editor/editor.main"], function () {
     var text = model.getValue();
     var lines = fmScanLines(text);
     var scan = lkScan(text);
+    // the arrow owns its line's lane — no dot where a fold icon renders
+    // (a dot under the arrow = tap routing fights the fold)
+    var arrow = {};
+    if (!fmFilter) {
+      try {
+        var rg = ed.getContribution("editor.contrib.folding").foldingModel.regions;
+        for (var ri = 0; ri < rg.length; ri++) arrow[rg.getStartLineNumber(ri)] = true;
+      } catch (err) {}
+    }
     var decos = [];
     for (var li = 0; li < lines.length; li++) {
       var L = lines[li];
       if (!L.first || fmIsHeading(text, li)) continue; // D1: headings keep the arrow
+      if (arrow[li + 1]) continue; // a fold arrow owns this line
       var fam = L.first;
       if (fam === "link") {
         // dead links paint yellow — the dot matches the paint
@@ -763,7 +768,7 @@ require(["vs/editor/editor.main"], function () {
       scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
       contextmenu: true,
       showFoldingControls: "always",
-      lineDecorationsWidth: 20,
+      lineDecorationsWidth: 12,
     });
     try { applyTheme(readTheme()); } catch (e) {}
     function download(name, blob) {
@@ -935,7 +940,7 @@ require(["vs/editor/editor.main"], function () {
         zenBase = null;
         ed.updateOptions({
           lineNumbers: "on", showFoldingControls: "always",
-          lineDecorationsWidth: 20, padding: { left: 0, top: 0 }
+          lineDecorationsWidth: 12, padding: { left: 0, top: 0 }
         });
       }
       ed.layout();
@@ -1068,7 +1073,7 @@ require(["vs/editor/editor.main"], function () {
       var ev = e.event || {};
       var bx = ev.browserEvent ? ev.browserEvent.clientX : (ev.pos ? ev.pos.x : null);
       var by = ev.browserEvent ? ev.browserEvent.clientY : (ev.pos ? ev.pos.y : null);
-      if (fmIconTap(bx, by)) return;
+      if (!document.body.classList.contains("reading") && fmIconTap(bx, by)) return;
       var el = e.target.element;
       var onDot = !!(el && el.closest && el.closest('[class*="pioka-dot-"]'));
       if (onDot) {
@@ -1111,7 +1116,7 @@ require(["vs/editor/editor.main"], function () {
       var pt = { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
       setTimeout(function () {
         if (!ed.getSelection().isEmpty()) return;
-        if (fmIconTap(pt.x, pt.y)) return;
+        if (!document.body.classList.contains("reading") && fmIconTap(pt.x, pt.y)) return;
         var hit = ed.getTargetAtClientPoint(pt.x, pt.y);
         if (!hit || !hit.position) return;
         var el = hit.element;
@@ -1147,7 +1152,7 @@ require(["vs/editor/editor.main"], function () {
     // colored mark does the same (labels keep their jump)
     function fmRoute(pos, el) {
       if (!pos) return;
-      if (el && el.closest && el.closest('.alwaysShowFoldIcons, [class*="codicon-folding"]')) return;
+      if (!document.body.classList.contains("reading") && el && el.closest && el.closest('.alwaysShowFoldIcons, [class*="codicon-folding"]')) return;
       var now = Date.now();
       if (fmLastAct && now - fmLastAct < 500) return; // touch + compat-mouse double-fire
       var isDot = !!(el && el.closest && el.closest('[class*="pioka-dot-"]'));
