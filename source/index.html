@@ -872,8 +872,9 @@ require(["vs/editor/editor.main"], function () {
         var rg = document.createRange(); rg.selectNodeContents(btn);
         var eg = document.createRange(); eg.selectNodeContents(ex);
         var glyphOffset = eg.getBoundingClientRect().top - ex.getBoundingClientRect().top;
+        var glyphOffsetX = eg.getBoundingClientRect().right - ex.getBoundingClientRect().right;
         ex.style.top = (rg.getBoundingClientRect().top - glyphOffset) + "px";
-        ex.style.right = Math.max(0, window.innerWidth - r.right) + "px";
+        ex.style.right = Math.max(0, window.innerWidth - (rg.getBoundingClientRect().right - glyphOffsetX)) + "px";
       }
       document.body.classList.toggle("zen", on);
       document.getElementById("zenexit").hidden = !on;
