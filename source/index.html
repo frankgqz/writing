@@ -830,11 +830,17 @@ require(["vs/editor/editor.main"], function () {
       if (on) {
         zenBase = readPct();
         setPct(Math.min(300, zenBase + 20));
-        ed.updateOptions({ lineDecorationsWidth: 0, padding: { left: 0, top: 0 } });
+        ed.updateOptions({
+          lineNumbers: "off", showFoldingControls: "never",
+          lineDecorationsWidth: 0, padding: { left: 0, top: 0 }
+        });
       } else if (zenBase !== null) {
         setPct(zenBase);
         zenBase = null;
-        ed.updateOptions({ lineDecorationsWidth: 12, padding: { left: 0, top: 0 } });
+        ed.updateOptions({
+          lineNumbers: "on", showFoldingControls: "always",
+          lineDecorationsWidth: 12, padding: { left: 0, top: 0 }
+        });
       }
       ed.layout();
     }
