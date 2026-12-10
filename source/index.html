@@ -646,8 +646,11 @@ require(["vs/editor/editor.main"], function () {
     }
   });
   var ed = null;
+  // desktop and phone carry their own zoom memory
+  var isDesk = function () { return window.innerWidth >= 900; };
   function readPct() {
-    var m = document.cookie.match(/(?:^|; )fontPct=([0-9]+)/);
+    var key = isDesk() ? "fontP" + "ctD=" : "fontP" + "ct=";
+    var m = document.cookie.match(new RegExp("(?:^|; )" + key + "([0-9]+)"));
     return m ? parseInt(m[1], 10) : 100;
   }
   var pct = readPct();
@@ -655,7 +658,7 @@ require(["vs/editor/editor.main"], function () {
   function fsize() { return 11.75 * pct / 100; }
   function setPct(n) {
     pct = Math.max(45, Math.min(300, n || 100));
-    document.cookie = "fontPct=" + pct + "; path=/; max-age=31536000";
+    document.cookie = (isDesk() ? "fontP" + "ctD=" : "fontP" + "ct=") + pct + "; path=/; max-age=31536000";
     var fp = document.getElementById("fontpct");
     if (fp && fp.value !== String(pct)) fp.value = String(pct);
     if (ed) ed.updateOptions({ fontSize: fsize(), lineHeight: Math.round(fsize() * 1.55) });
@@ -832,7 +835,7 @@ require(["vs/editor/editor.main"], function () {
         setPct(Math.min(300, zenBase + 20));
         ed.updateOptions({
           lineNumbers: "off", showFoldingControls: "never",
-          lineDecorationsWidth: 0, padding: { left: 0, top: 0 }
+          lineDecorationsWidth: 0, padding: { left: 10, top: 0 }
         });
       } else if (zenBase !== null) {
         setPct(zenBase);
