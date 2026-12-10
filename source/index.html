@@ -80,8 +80,13 @@
   }
   /* glyph filter dots — the git change-bar lane (line-decorations strip) */
   .pioka-dot {
-    background-repeat: no-repeat; background-position: center;
+    background-repeat: no-repeat; background-position: 3px center;
     background-size: 7px 7px;
+  }
+  /* fold arrows keep to the lane's right half — the dots own the left */
+  .alwaysShowFoldIcons {
+    width: 20px !important; box-sizing: border-box;
+    justify-content: flex-end; padding-right: 3px;
   }
   .pioka-dot-heading   { background-image: radial-gradient(circle, var(--heading) 42%, transparent 44%); }
   .pioka-dot-todo      { background-image: radial-gradient(circle, var(--todo) 42%, transparent 44%); }
@@ -758,7 +763,7 @@ require(["vs/editor/editor.main"], function () {
       scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
       contextmenu: true,
       showFoldingControls: "always",
-      lineDecorationsWidth: 12,
+      lineDecorationsWidth: 20,
     });
     try { applyTheme(readTheme()); } catch (e) {}
     function download(name, blob) {
@@ -930,7 +935,7 @@ require(["vs/editor/editor.main"], function () {
         zenBase = null;
         ed.updateOptions({
           lineNumbers: "on", showFoldingControls: "always",
-          lineDecorationsWidth: 12, padding: { left: 0, top: 0 }
+          lineDecorationsWidth: 20, padding: { left: 0, top: 0 }
         });
       }
       ed.layout();
@@ -1051,8 +1056,19 @@ require(["vs/editor/editor.main"], function () {
       if (target < 0) return;
       lkJumpTo(model.getPositionAt(target));
     }
+    // a tap whose topmost element is a fold icon belongs to the fold —
+    // never the filter (the icons share the dot lane)
+    function fmIconTap(x, y) {
+      if (x == null || y == null) return false;
+      var t = document.elementFromPoint(x, y);
+      return !!(t && t.closest && t.closest('.alwaysShowFoldIcons, [class*="codicon-folding"]'));
+    }
     ed.onMouseUp(function (e) {
       var d = lkDown; lkDown = null;
+      var ev = e.event || {};
+      var bx = ev.browserEvent ? ev.browserEvent.clientX : (ev.pos ? ev.pos.x : null);
+      var by = ev.browserEvent ? ev.browserEvent.clientY : (ev.pos ? ev.pos.y : null);
+      if (fmIconTap(bx, by)) return;
       var el = e.target.element;
       var onDot = !!(el && el.closest && el.closest('[class*="pioka-dot-"]'));
       if (onDot) {
@@ -1095,6 +1111,7 @@ require(["vs/editor/editor.main"], function () {
       var pt = { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
       setTimeout(function () {
         if (!ed.getSelection().isEmpty()) return;
+        if (fmIconTap(pt.x, pt.y)) return;
         var hit = ed.getTargetAtClientPoint(pt.x, pt.y);
         if (!hit || !hit.position) return;
         var el = hit.element;
@@ -1130,6 +1147,7 @@ require(["vs/editor/editor.main"], function () {
     // colored mark does the same (labels keep their jump)
     function fmRoute(pos, el) {
       if (!pos) return;
+      if (el && el.closest && el.closest('.alwaysShowFoldIcons, [class*="codicon-folding"]')) return;
       var now = Date.now();
       if (fmLastAct && now - fmLastAct < 500) return; // touch + compat-mouse double-fire
       var isDot = !!(el && el.closest && el.closest('[class*="pioka-dot-"]'));
