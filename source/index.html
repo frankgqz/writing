@@ -40,6 +40,9 @@
   header a:focus, header a:visited {
     color: var(--text); border-color: var(--edge); outline: none;
   }
+  /* no browser-default purple anywhere — links and inputs stay plain */
+  a, a:link, a:visited { color: var(--text); }
+  input { color: var(--text); }
   header .spacer { flex: 1; }
   .menu-wrap { position: relative; display: inline-block; }
   #savemenu, #docmenu, #setmenu {
