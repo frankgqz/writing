@@ -912,6 +912,10 @@ require(["vs/editor/editor.main"], function () {
       if (document.body.classList.contains("zen")) setPct(n);
     });
     function setZen(on) {
+      // keep the same words on screen across the jump
+      var vr = ed.getVisibleRanges();
+      var anchorLine = vr.length ? vr[0].startLineNumber : 1;
+      var anchorTop = ed.getScrolledVisiblePosition({ lineNumber: anchorLine, column: 1 }).top;
       if (on) {
         // pin the exit icon's GLYPH where the zen button's glyph sits —
         // the boxes carry different leading, so align text to text
@@ -944,6 +948,10 @@ require(["vs/editor/editor.main"], function () {
         });
       }
       ed.layout();
+      requestAnimationFrame(function () {
+        var drift = ed.getScrolledVisiblePosition({ lineNumber: anchorLine, column: 1 }).top - anchorTop;
+        if (drift) ed.setScrollTop(ed.getScrollTop() + drift);
+      });
     }
     document.getElementById("zenbtn").addEventListener("click", function (e) {
       e.preventDefault();
@@ -1143,24 +1151,40 @@ require(["vs/editor/editor.main"], function () {
     // decoration-driven updates (folds, dots) don't schedule a view
     // render in this Monaco build — force one (typing renders fine)
     ed.onDidChangeModelDecorations(function () { ed.layout(); });
+    // touching/selecting the text dismisses the open popovers
+    function closeMenus() {
+      var ae = document.activeElement;
+      if (ae && ae.closest && ae.closest(".menu-wrap")) return;
+      document.getElementById("savemenu").hidden = true;
+      document.getElementById("docmenu").hidden = true;
+      document.getElementById("setmenu").hidden = true;
+    }
+    ed.onMouseDown(closeMenus);
+    ed.onDidChangeCursorSelection(closeMenus);
     ed.getDomNode().addEventListener("click", function (e) {
       // fallback only: reliable input rides mouseup/touchend above
       // (the click event dies when the overlay re-renders mid-press)
     });
     // the filter gestures: a dot tap = filter by the line's full mark
-    // set (exit when already filtered); in reading mode a tap on any
-    // colored mark does the same (labels keep their jump)
+    // set (exit when already filtered). Text taps are inert except one
+    // reading rule: a heading text/row tap = the all-headings outline
+    // (never in zen — zen stays a quiet read). Labels keep their jump.
     function fmRoute(pos, el) {
       if (!pos) return;
-      if (!document.body.classList.contains("reading") && el && el.closest && el.closest('.alwaysShowFoldIcons, [class*="codicon-folding"]')) return;
+      var reading = document.body.classList.contains("reading");
+      var zen = document.body.classList.contains("zen");
+      var onIcon = !!(el && el.closest && el.closest('.alwaysShowFoldIcons, [class*="codicon-folding"]'));
+      if (onIcon && (!reading || zen)) return; // edit: the arrow is the fold's
       var now = Date.now();
       if (fmLastAct && now - fmLastAct < 500) return; // touch + compat-mouse double-fire
       var isDot = !!(el && el.closest && el.closest('[class*="pioka-dot-"]'));
-      if (!isDot && !document.body.classList.contains("reading")) return;
-      var model = ed.getModel();
+      var headingRow = false;
       if (!isDot) {
+        if (!reading || zen) return;
+        var model = ed.getModel();
         if (lkShapeAt(lkScan(model.getValue()), model.getOffsetAt(pos))) return;
-        if (!fmFamAt(model.getValue(), pos.lineNumber, pos.column)) return;
+        if (!fmIsHeading(model.getValue(), pos.lineNumber - 1)) return;
+        headingRow = true;
       }
       fmLastAct = now;
       if (fmFilter) {
@@ -1168,7 +1192,8 @@ require(["vs/editor/editor.main"], function () {
         fmApplyFilter(null);
         return;
       }
-      var L = fmScanLines(model.getValue())[pos.lineNumber - 1];
+      if (headingRow) { fmApplyFilter(["heading"]); return; }
+      var L = fmScanLines(ed.getModel().getValue())[pos.lineNumber - 1];
       if (L && L.fams.length) fmApplyFilter(L.fams);
     }
     fmRefreshDots();
