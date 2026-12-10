@@ -156,7 +156,7 @@ require(["vs/editor/editor.main"], function () {
         [/\*\*([^*]|\*(?!\*))+\*\*/, "md.strong"],
         [/\*[^*\n]+\*/, "md.emphasis"],
         [/`[^`\n]+`/, "md.code"],
-        [/\[([^\]\n]*)\]/, ["md.link.bracket", "md.link.label", "md.link.bracket"]],
+        [/(\[)([^\]\n]*)(\])/ , ["md.link.bracket", "md.link.label", "md.link.bracket"]],
         [/\([^)\n]*\)/, "md.link.url"],
         [/\|/, "md.table.mark"],
         [/./, "md.content"]
@@ -170,7 +170,7 @@ require(["vs/editor/editor.main"], function () {
         [/\*\*([^*]|\*(?!\*))+\*\*/, "md.strong"],
         [/\*[^*\n]+\*/, "md.emphasis"],
         [/`[^`\n]+`/, "md.code"],
-        [/\[([^\]\n]*)\]/, ["md.link.bracket", "md.link.label", "md.link.bracket"]],
+        [/(\[)([^\]\n]*)(\])/ , ["md.link.bracket", "md.link.label", "md.link.bracket"]],
         [/\([^)\n]*\)/, "md.link.url"],
         [/./, "md.bullet.flow"]
       ],
