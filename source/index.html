@@ -884,6 +884,9 @@ require(["vs/editor/editor.main"], function () {
     // reading mode a tap on a colored mark does the same (the universal
     // lane — link labels jump instead, they own their tap)
     ed.onDidChangeModelContent(function () { fmSchedule(); });
+    // decoration-driven updates (folds, dots) don't schedule a view
+    // render in this Monaco build — force one (typing renders fine)
+    ed.onDidChangeModelDecorations(function () { ed.layout(); });
     ed.getDomNode().addEventListener("click", function (e) {
       try {
         var t = e.target;
