@@ -138,9 +138,11 @@
  External - sight sound touch (+smell/taste)
  Internal - imagination thought feel
 ## food 
+ another lifeform is willing to give it's life and merge into you
+ some are more willing to be assimilated, measure by sensation from ?thirdeye/sacral
+ fruit > vegetables > fish > poultry > red meat
  energies that are further away from human are less dense and more easily absorbed 
- fruit / vegetables > fish > poultry > red meat
-## places
+ ## places
  clean organized beautiful home, space, neighborhood. nature. downtime
  what environements feel good to you? what helps you feel good in your space?
 ? head of bed to s in northern hemisphere, n in southern hemisphere (less blood head)
