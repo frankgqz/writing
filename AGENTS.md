@@ -1,45 +1,19 @@
-# writing — project notes (the agent's; humans read README.md)
+# AGENTS.md — writing (writing.gqz.app)
 
-goal: publish the wellbeing notes at writing.gqz.app — read-only Monaco
-wearing the pioka palette (Monokai Dark), linked from the linktree.
+LOAD `NOTES.md` now (if not already loaded), before acting — it holds
+this project's law, live state, and learned lessons.
 
-## shape
+## Frank
 
-· root = the git home (frankgqz/writing) — NOT source/
-· `source/` = the public-facing folder (the house `/source` convention)
-· `README.md` = the human doc (GitHub + future him) · this file = the
- agent's project memory
+· mobile and desktop have own values (zoom, zen zoom) that are
+ visible only in mobile and desktop (2026-12-30)
+· defaults: size 100% · zen zoom 150 desktop / 115 phone · default
+ mode is reading (not edit or zen) (2026-12-30)
 
-## flow
+## Pointers
 
-source of truth: `⌁ docs\bubbles\wellbeing.md` (edit there, always).
-`source/wellbeing.md` is a PUBLISH COPY — never edit it by hand.
-
-daily publish cron `aa0a15934fc2` (06:30, no_agent script
-`daily_publish.py` → `atelier/_tools/publish/publish.py` + its
-manifest.json) copies → commits → pushes → `npx wrangler deploy`
-(wrangler.jsonc: static assets, dir `source`; host wrangler auth, no
-GitHub App / Workers Builds). Silent when nothing changed. Content
-changes and code edits alike ride the cron (it deploys whenever
-anything is unpushed); a manual `npx wrangler deploy` ships instantly.
-
-## decisions (locked 2026-11-26)
-
-· single doc; the editor is EDITABLE client-side by default (edits never
- reach the source) — "save" menu (.md / .epub, built client-side via
- JSZip+marked); Ctrl+S saves .md
-· engine: Monaco (the real vscode engine) + a custom `pioka-md`
- monarch grammar — Monaco's built-in markdown grammar lumps # and -
- into one token; ours keeps each mark its own color (headings green,
- dashes/labels yellow, bold/italic teal, code orange, quotes red,
- URLs white-underlined)
-· search open (robots allow) · /history = the repo's commits via the
- GitHub API, same dark theme. Auto-publish rows read
- `publish: wellbeing.md (+N -M) - first changed line` (the diff peek
- is composed by the publisher, no AI)
-
-## gotchas
-
-· the sandbox cannot push — pushes are host-side (host git has the
- credentials); the publisher fails soft and says so
-· the publisher prints only when something shipped (watchdog pattern)
+· `NOTES.md` — project law, live state, learned lessons; treat it
+ like AGENTS.md's equal (a first-class doc, not scratch junk). Edit
+ freely, no approval
+· `README.md` — the human doc (GitHub + future him)
+· `git log` — the changelog (do not hand-write one)
