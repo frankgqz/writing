@@ -152,6 +152,7 @@
           <span class="setrow"><span class="crumb">mode</span>
             <a href="#" id="editmode">edit</a>
             <a href="#" id="noeditmode">reading</a>
+            <a href="#" id="zenmode">zen</a>
           </span>
         </span>
       </span>
@@ -1006,6 +1007,10 @@ require(["vs/editor/editor.main"], function () {
     });
     document.getElementById("noeditmode").addEventListener("click", function (e) {
       e.preventDefault(); setEditMode(true);
+    });
+    document.getElementById("zenmode").addEventListener("click", function (e) {
+      e.preventDefault(); this.blur();
+      setZen(!document.body.classList.contains("zen"));
     });
     setEditMode(false);
     // Android unfold bug (vscode#292361, fix PR#332178): one tap = touch
