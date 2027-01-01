@@ -12,6 +12,12 @@ freely, no approval. The old agent-notes file folded in here
 · `source/` = the public-facing folder (the house `/source` convention)
 · `README.md` = the human doc (GitHub + future him)
 
+## Frank's asks (transcribed)
+· mobile and desktop have own values (zoom, zen zoom) that are
+ visible only in mobile and desktop (2026-12-30)
+· defaults: size 100% · zen zoom 150 desktop / 115 phone · default
+ mode is reading (not edit or zen) (2026-12-30)
+
 ## flow
 
 · source of truth: `⌁ docs\bubbles\wellbeing.md` (edit there, always).
